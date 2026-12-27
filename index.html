@@ -1060,17 +1060,20 @@ Exclusions:
       btn.textContent = 'Syncing...';
       try {
         // 1. Upsert clients
-        for (const c of db.clients) {
-          if (!c.to) continue;
-          await supabaseClient.from('clients').upsert(
-            { name: c.to, attn: c.attn || '' },
-            { onConflict: 'name' }
-          );
-        }
+const del = db.deletedIds || { proposals: [], invoices: [], clients: [] };
+    for (const c of db.clients) {
+      if (!c.to) continue;
+      if (del.clients.includes(c.to)) continue;
+      await supabaseClient.from('clients').upsert(
+        { name: c.to, attn: c.attn || '' },
+        { onConflict: 'name' }
+      );
+    }
 
         // 2. Upsert proposals
         for (const p of db.proposals) {
           if (!p.proposalNo) continue;
+if (del.proposals.includes(p.proposalNo) || del.proposals.includes(p.id)) continue;
           const { data: pData, error: pErr } = await supabaseClient.from('proposals').upsert(
             {
               fp_no: p.proposalNo,
@@ -2106,54 +2109,74 @@ Exclusions:
       };
 
       // Delete Confirmation (with Supabase Cloud Delete Sync!)
-      document.getElementById('btnConfirmDelete').onclick = async () => {
-        const ref = pendingDeleteRef;
-        if (!ref) return;
-        try {
-          if (ref.type === 'proposal') {
-            const target = db.proposals.find(x => x.id === ref.pid);
-            db.proposals = db.proposals.filter(x => x.id !== ref.pid);
-            if (activeProposalId === ref.pid) { activeProposalId = db.proposals[0]?.id || null; previewMode = 'proposal'; activeInvoiceNo = null; }
-            if (target?.proposalNo) {
-              const { error } = await supabaseClient.from('proposals').delete().eq('fp_no', target.proposalNo);
-              if (error) console.warn('Cloud delete proposal error:', error);
-            }
-            toast('Proposal deleted & synced');
-            renderSummary();
-          } else if (ref.type === 'invoice') {
-            const p = db.proposals.find(x => x.id === ref.pid);
-            const inv = p?.invoices?.[ref.idx];
-            if (p && inv) {
-              p.invoices.splice(ref.idx, 1);
-              if (inv.invoiceNo) {
-                const { error } = await supabaseClient.from('invoices').delete().eq('invoice_no', inv.invoiceNo);
-                if (error) console.warn('Cloud delete invoice error:', error);
-              }
-              toast('Invoice deleted & synced');
-              renderSummary();
-            }
-          } else if (ref.type === 'client') {
-            const cl = db.clients[ref.idx];
-            db.clients.splice(ref.idx, 1);
-            if (cl?.to) {
-              const { error } = await supabaseClient.from('clients').delete().eq('name', cl.to);
-              if (error) console.warn('Cloud delete client error:', error);
-            }
-            toast('Client deleted & synced');
-            renderClients();
-          }
-          saveDB(false);
-          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          saveSyncState({ isDirty: false, lastSyncedAt: now, pendingChanges: 0 });
-        } catch (err) {
-          console.warn('Delete sync failed:', err);
-          toast('Deleted locally (cloud sync error)');
-          saveDB(true);
-        } finally {
-          pendingDeleteRef = null;
-          closeModal('modalDelete');
+// Delete Confirmation (Tombstone + Cloud Delete Sync)
+document.getElementById('btnConfirmDelete').onclick = async () => {
+  const ref = pendingDeleteRef;
+  if (!ref) return;
+
+  db.deletedIds = db.deletedIds || { proposals: [], invoices: [], clients: [] };
+  const addTombstone = (bucket, key) => {
+    if (key && !db.deletedIds[bucket].includes(key)) db.deletedIds[bucket].push(key);
+  };
+
+  let cloudOk = true;
+  try {
+    if (ref.type === 'proposal') {
+      const target = db.proposals.find(x => x.id === ref.pid);
+      addTombstone('proposals', ref.pid);
+      if (target?.proposalNo) addTombstone('proposals', target.proposalNo);
+
+      db.proposals = db.proposals.filter(x => x.id !== ref.pid);
+      if (activeProposalId === ref.pid) {
+        activeProposalId = db.proposals[0]?.id || null;
+        previewMode = 'proposal';
+        activeInvoiceNo = null;
+      }
+      if (target?.proposalNo) {
+        const { error } = await supabaseClient.from('proposals').delete().eq('fp_no', target.proposalNo);
+        if (error) { cloudOk = false; console.warn('Cloud delete proposal error:', error); }
+      }
+      toast(cloudOk ? 'Proposal deleted & synced' : 'Deleted locally (queued for sync)');
+      renderSummary();
+    } else if (ref.type === 'invoice') {
+      const p = db.proposals.find(x => x.id === ref.pid);
+      const inv = p?.invoices?.[ref.idx];
+      if (p && inv) {
+        if (inv.invoiceNo) addTombstone('invoices', inv.invoiceNo);
+        p.invoices.splice(ref.idx, 1);
+        if (inv.invoiceNo) {
+          const { error } = await supabaseClient.from('invoices').delete().eq('invoice_no', inv.invoiceNo);
+          if (error) { cloudOk = false; console.warn('Cloud delete invoice error:', error); }
         }
-      };
+        toast(cloudOk ? 'Invoice deleted & synced' : 'Deleted locally (queued for sync)');
+        renderSummary();
+      }
+    } else if (ref.type === 'client') {
+      const cl = db.clients[ref.idx];
+      if (cl?.to) addTombstone('clients', cl.to);
+      db.clients.splice(ref.idx, 1);
+      if (cl?.to) {
+        const { error } = await supabaseClient.from('clients').delete().eq('name', cl.to);
+        if (error) { cloudOk = false; console.warn('Cloud delete client error:', error); }
+      }
+      toast(cloudOk ? 'Client deleted & synced' : 'Deleted locally (queued for sync)');
+      renderClients();
+    }
+
+    saveDB(!cloudOk);
+    if (cloudOk) {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      saveSyncState({ isDirty: false, lastSyncedAt: now, pendingChanges: 0 });
+    }
+  } catch (err) {
+    console.warn('Delete sync failed:', err);
+    toast('Deleted locally (cloud sync error)');
+    saveDB(true);
+  } finally {
+    pendingDeleteRef = null;
+    closeModal('modalDelete');
+  }
+};
 
       // Brand Asset Uploads (Optional Override)
       const bindUpload = (inpId, key, rstId) => {
