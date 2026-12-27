@@ -3,766 +3,1912 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EML Proposal &amp; Invoice Manager</title>
+
+  <!-- PWA / Mobile Web App Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="EML Manager" />
-  <title>EML Contracting Limited - Proposal & Invoice Manager</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22EML%20Proposal%20%26%20Invoice%20Manager%22%2C%22short_name%22%3A%22EML%20Manager%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
+
+  <!-- Tailwind CSS, Google Fonts Inter, html2pdf.js -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <style>
-    :root {
-      --bg: #f4f5f7;
-      --card: #ffffff;
-      --text: #111111;
-      --muted: #666666;
-      --border: #d9dce1;
-      --primary: #111111;
-      --accent: #0f766e;
-      --danger: #b91c1c;
-    }
     * { box-sizing: border-box; }
     body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
+      padding: 0;
     }
-    .topbar {
-      background: #111;
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .brand { font-weight: 700; font-size: 16px; letter-spacing: 0.3px; }
-    .sync-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-    }
-    .badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      display: inline-block;
-    }
-    .badge-ok { background: #16a34a; color: #fff; }
-    .badge-sync { background: #eab308; color: #111; }
-    .badge-err { background: #dc2626; color: #fff; }
-    .badge-draft { background: #e5e7eb; color: #111; }
-    .badge-awarded { background: #111; color: #fff; }
-    .badge-paid { background: #16a34a; color: #fff; }
-    .badge-unpaid { background: #f59e0b; color: #111; }
 
-    .container { max-width: 1100px; margin: 16px auto; padding: 0 12px 60px; }
-    .tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 14px;
-      overflow-x: auto;
-    }
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: #111;
-      padding: 9px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .tab-btn.active { background: #111; color: #fff; border-color: #111; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #333; }
-    input, textarea, select {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 14px;
-      background: #fff;
-      color: #111;
-    }
-    textarea { min-height: 80px; resize: vertical; }
-    .btn {
-      background: #111;
-      color: #fff;
-      border: 1px solid #111;
-      padding: 8px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .btn-sm { padding: 5px 9px; font-size: 12px; }
-    .btn-outline { background: #fff; color: #111; }
-    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
-    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
-    th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    /* Print / PDF Preview (Strict Black & White Borderless A4) */
-    #previewWrap { display: none; margin-top: 12px; }
-    #docSheet {
-      width: 210mm;
-      min-height: 297mm;
-      margin: 0 auto;
-      background: #fff;
-      color: #000;
-      padding: 18mm 18mm 16mm;
+    /* Fixed A4 Document Sheet (794px width @ 96dpi) for Pure Black & White Engineering Layout */
+    .a4-sheet {
+      width: 794px;
+      min-height: 1122px;
+      background: #ffffff;
+      color: #000000;
+      padding: 42px 46px 46px 46px;
+      box-sizing: border-box;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 12px;
-      line-height: 1.5;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      font-size: 9.2pt;
+      line-height: 1.38;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+      margin: 0 auto;
     }
-    .doc-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 1.5px solid #000;
-      padding-bottom: 10px;
-      margin-bottom: 18px;
-    }
-    .doc-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-align: right;
-    }
-    .doc-meta { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-    .doc-meta td { border: none; padding: 3px 0; vertical-align: top; }
-    .doc-table { width: 100%; border-collapse: collapse; margin: 18px 0; }
-    .doc-table th {
-      border-top: 1.5px solid #000;
-      border-bottom: 1px solid #000;
-      color: #000;
-      padding: 8px 4px;
-      font-size: 11px;
-    }
-    .doc-table td { border-bottom: 1px solid #ccc; padding: 10px 4px; vertical-align: top; }
-    .doc-total {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 14px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .sig-row {
-      margin-top: 48px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-    }
-    .sig-box { width: 220px; border-top: 1px solid #000; padding-top: 6px; font-size: 11px; }
 
-    /* Modal */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
+    .a4-sheet * {
+      color: #000000 !important;
+      box-sizing: border-box;
     }
-    .modal {
-      background: #fff;
-      border-radius: 8px;
-      padding: 18px;
-      width: 100%;
-      max-width: 420px;
+
+    .preserve-lines {
+      white-space: pre-wrap;
+      word-wrap: break-word;
     }
-    .modal h3 { margin: 0 0 12px; font-size: 16px; }
+
+    .keep-together {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
 
     @media print {
-      body * { visibility: hidden; }
-      #previewWrap, #previewWrap *, #docSheet, #docSheet * { visibility: visible; }
-      #previewWrap { display: block !important; margin: 0; }
-      .no-print { display: none !important; }
-      #docSheet { box-shadow: none; margin: 0; width: 100%; min-height: auto; padding: 10mm 12mm; }
-      @page { size: A4; margin: 10mm; }
+      html, body {
+        width: 210mm;
+        height: auto;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .a4-sheet {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        padding: 12mm 13mm 13mm 13mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
     }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
-<body>
-  <div class="topbar no-print">
-    <div class="brand">EML Contracting Limited</div>
-    <div class="sync-bar">
-      <span id="syncBadge" class="badge badge-sync">Connecting...</span>
-      <span id="lastSynced"></span>
-      <button class="btn btn-sm btn-outline" onclick="syncAll(true)">Sync Now</button>
-    </div>
-  </div>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
-  <div class="container no-print">
-    <div class="tabs">
-      <button class="tab-btn active" onclick="showTab('proposals', this)">Fee Proposals</button>
-      <button class="tab-btn" onclick="showTab('invoices', this)">Invoices</button>
-      <button class="tab-btn" onclick="showTab('clients', this)">Clients</button>
-    </div>
-
-    <!-- PROPOSALS TAB -->
-    <div id="tab-proposals">
-      <div class="card">
-        <h3 style="margin:0 0 12px;">Create / Edit Fee Proposal</h3>
-        <input type="hidden" id="p_id" />
-        <div class="grid">
-          <div>
-            <label>Proposal No. (Auto YYYY-FP-XX)</label>
-            <input id="p_fp_no" placeholder="2026-FP-01" />
-          </div>
-          <div>
-            <label>Client Name</label>
-            <input id="p_client" list="clientList" placeholder="Client Name" />
-            <datalist id="clientList"></datalist>
-          </div>
-          <div>
-            <label>Attn</label>
-            <input id="p_attn" placeholder="Contact Person" />
-          </div>
-          <div>
-            <label>Amount (HKD)</label>
-            <input id="p_amount" type="number" step="0.01" placeholder="0.00" />
-          </div>
-          <div>
-            <label>Signatory</label>
-            <select id="p_signatory">
-              <option value="Lawrence Liu">Lawrence Liu</option>
-              <option value="Phoebe Ip">Phoebe Ip</option>
-            </select>
-          </div>
-          <div>
-            <label>Project Name (Optional)</label>
-            <input id="p_proj_name" placeholder="e.g. A&A Works at ..." />
-          </div>
-        </div>
-        <div style="margin-top:10px;">
-          <label>Scope / Description</label>
-          <textarea id="p_desc" placeholder="Describe the fee proposal scope..."></textarea>
-        </div>
-        <div class="actions" style="margin-top:12px;">
-          <button class="btn" onclick="saveProposal()">Save Proposal</button>
-          <button class="btn btn-outline" onclick="resetProposalForm()">Clear / New</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px;">All Proposals</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>FP No.</th>
-                <th>Client / Attn</th>
-                <th>Description</th>
-                <th class="num">Amount (HKD)</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="proposalRows"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- INVOICES TAB -->
-    <div id="tab-invoices" style="display:none;">
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Issued Invoices</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Invoice No.</th>
-                <th>FP / Project</th>
-                <th>Client</th>
-                <th class="num">%</th>
-                <th class="num">Amount (HKD)</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="invoiceRows"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- CLIENTS TAB -->
-    <div id="tab-clients" style="display:none;">
-      <div class="card">
-        <h3 style="margin:0 0 12px;">Add Client</h3>
-        <div class="grid">
-          <div>
-            <label>Client Name</label>
-            <input id="c_name" placeholder="Company Name" />
-          </div>
-          <div>
-            <label>Default Attn</label>
-            <input id="c_attn" placeholder="Contact Person" />
-          </div>
-        </div>
-        <div class="actions" style="margin-top:12px;">
-          <button class="btn" onclick="saveClient()">Save Client</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3 style="margin:0 0 10px;">Client List</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Default Attn</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="clientRows"></tbody>
-          </table>
-        </div>
+  <!-- Loading Overlay for PDF Export -->
+  <div id="pdfOverlay" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-[100] p-4">
+    <div class="bg-white rounded-2xl shadow-2xl px-6 py-5 flex items-center gap-4 max-w-xs w-full">
+      <svg class="w-7 h-7 animate-spin text-slate-900 shrink-0" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+      </svg>
+      <div>
+        <div class="text-sm font-bold text-slate-900">Generating Compact PDF...</div>
+        <div class="text-xs text-slate-500">Optimizing size &amp; sharpness</div>
       </div>
     </div>
   </div>
 
-  <!-- PREVIEW & PDF -->
-  <div id="previewWrap" class="container">
-    <div class="card no-print actions" style="justify-content:space-between;">
-      <strong>Document Preview (A4 Black & White)</strong>
-      <div class="actions">
-        <button class="btn" onclick="window.print()">Vector Crisp PDF (Print / Save)</button>
-        <button class="btn btn-outline" onclick="downloadMobilePDF()">Direct Download PDF</button>
-        <button class="btn btn-danger" onclick="closePreview()">Close</button>
-      </div>
-    </div>
-    <div id="docSheet"></div>
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-[90]">
+    Saved
   </div>
 
-  <!-- AWARD MODAL -->
-  <div id="awardModal" class="modal-bg no-print">
-    <div class="modal">
-      <h3>Mark Proposal as Awarded</h3>
-      <input type="hidden" id="aw_id" />
-      <label>Project No.</label>
-      <input id="aw_proj_no" placeholder="e.g. P27001" style="margin-bottom:10px;" />
-      <label>Project Name</label>
-      <input id="aw_proj_name" placeholder="Project Name" style="margin-bottom:14px;" />
-      <div class="actions">
-        <button class="btn" onclick="confirmAward()">Confirm Awarded</button>
-        <button class="btn btn-outline" onclick="closeModal('awardModal')">Cancel</button>
+  <!-- Sticky Top App Header & Navigation -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0 p-1 overflow-hidden">
+          <img id="appBarLogoImg" alt="EML" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight text-slate-900">EML Proposal &amp; Invoice Manager</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">EML Contracting Limited · Fee Proposals &amp; Payment Tracker</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Cloud Sync Placeholder Bar (ready for Supabase integration) -->
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
+          <span id="syncBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            ● Synced
+          </span>
+          <span id="lastSyncText" class="text-[10px] text-slate-500 hidden md:inline">Last sync: Local</span>
+          <button type="button" id="btnSyncNow"
+            class="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer">
+            Sync Now
+          </button>
+        </div>
+
+        <button type="button" id="btnTopNewProposal"
+          class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition cursor-pointer shrink-0">
+          + New Proposal
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto border-t border-slate-100">
+      <button type="button" data-tab="summary" class="nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap cursor-pointer">
+        Summary
+      </button>
+      <button type="button" data-tab="editor" class="nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer">
+        New / Edit Proposal
+      </button>
+      <button type="button" data-tab="clients" class="nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer">
+        Clients
+      </button>
+      <button type="button" data-tab="settings" class="nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer">
+        Settings
+      </button>
+      <button type="button" data-tab="preview" id="navTabPreview" class="nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer">
+        Preview / PDF
+      </button>
+    </nav>
+  </header>
+
+  <!-- ==================== TAB 1: SUMMARY DASHBOARD ==================== -->
+  <main id="tabSummary" class="no-print flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5">
+
+    <!-- Next Auto-Number Banner -->
+    <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div>
+        <div class="text-xs text-slate-300 font-medium">Next Suggested Fee Proposal Number</div>
+        <div class="flex items-baseline gap-2.5 mt-0.5 flex-wrap">
+          <span id="nextFpBannerNumber" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight">2027-FP-01</span>
+          <span class="text-xs text-slate-400">Auto-incremented (YYYY-FP-XX)</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnBannerCreateNext"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+          Create Next Proposal →
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Total Proposals</div>
+        <div id="kpiTotalProposals" class="text-xl font-bold mt-1 text-slate-900">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Awarded</div>
+        <div id="kpiAwarded" class="text-xl font-bold mt-1 text-indigo-700">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Total Contract Sum</div>
+        <div id="kpiQuoted" class="text-base sm:text-lg font-bold mt-1 font-mono text-slate-900">HK$ 0</div>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 shadow-sm">
+        <div class="text-[11px] font-semibold text-emerald-800">Total Collected</div>
+        <div id="kpiReceived" class="text-base sm:text-lg font-bold mt-1 font-mono text-emerald-700">HK$ 0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm col-span-2 md:col-span-2 xl:col-span-1">
+        <div class="text-[11px] font-medium text-slate-500">Outstanding Balance</div>
+        <div id="kpiBalance" class="text-base sm:text-lg font-bold mt-1 font-mono text-slate-900">HK$ 0</div>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <input type="text" id="summarySearch" placeholder="Search proposal no., client, description, project..."
+        class="w-full sm:max-w-md px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-slate-900" />
+      <div class="flex items-center gap-2">
+        <select id="summaryStatusFilter" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-slate-900">
+          <option value="ALL">All Statuses</option>
+          <option value="Draft">Draft</option>
+          <option value="Sent">Sent</option>
+          <option value="Awarded">Awarded</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden lg:block bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse min-w-[980px]">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              <th class="py-3 px-4">Proposal No. / Date</th>
+              <th class="py-3 px-4">Client / Description</th>
+              <th class="py-3 px-4 text-right">Contract Sum</th>
+              <th class="py-3 px-4">Status / Project</th>
+              <th class="py-3 px-4">Invoices</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div id="summaryCardsMobile" class="lg:hidden space-y-3"></div>
+
+    <div id="summaryEmptyState" class="hidden bg-white border border-slate-200 rounded-2xl py-12 text-center text-slate-500 text-sm">
+      No proposals found. Click "+ New Proposal" to create one.
+    </div>
+  </main>
+
+  <!-- ==================== TAB 2: NEW / EDIT PROPOSAL ==================== -->
+  <section id="tabEditor" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-3 sm:p-6 space-y-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
+        <div>
+          <h2 id="editorHeading" class="text-base font-bold text-slate-900">Fee Proposal Builder</h2>
+          <p class="text-xs text-slate-500">Edit dynamic fields below. Fixed EML company header &amp; terms are locked automatically.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnEditorSave"
+            class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer">
+            Save Proposal
+          </button>
+          <button type="button" id="btnEditorPreview"
+            class="px-3.5 py-2 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">
+            Preview PDF →
+          </button>
+        </div>
+      </div>
+
+      <!-- Select Existing Client -->
+      <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+        <label class="block text-xs font-semibold text-slate-700">Select Existing Client (auto-fills To: &amp; Attn:)</label>
+        <select id="edClientSelect" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+          <option value="">-- Choose saved client or type a new client below --</option>
+        </select>
+      </div>
+
+      <!-- Core Metadata -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Proposal No. (YYYY-FP-XX)</label>
+          <input type="text" id="edProposalNo" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+          <input type="text" id="edDate" placeholder="e.g. 27-DEC-26" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">To: (Client Company Name)</label>
+          <input type="text" id="edClientTo" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Attn: (Contact Person)</label>
+          <input type="text" id="edClientAttn" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Status</label>
+          <select id="edStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+            <option value="Draft">Draft</option>
+            <option value="Sent">Sent</option>
+            <option value="Awarded">Awarded</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Signatory (with Company Chop)</label>
+          <select id="edSignatory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+            <option value="lawrence">Lawrence Liu - Project Director</option>
+            <option value="phoebe">Phoebe Ip - Project Director</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Description:</label>
+        <textarea id="edDescription" rows="2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"></textarea>
+      </div>
+
+      <!-- Dynamic Fee Items -->
+      <div class="pt-3 border-t border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Service Fee &amp; Payment Items</h3>
+          <button type="button" id="btnAddFeeItem"
+            class="px-3 py-1.5 text-xs font-semibold border border-slate-900 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">
+            + Add Fee Item
+          </button>
+        </div>
+        <div id="edItemsContainer" class="space-y-3"></div>
+        <div class="flex justify-end items-center gap-2 pt-1 text-sm font-bold">
+          <span>Contract Sum / Total Amount:</span>
+          <span id="edTotalDisplay" class="font-mono text-base">HK$ 0.00</span>
+        </div>
+      </div>
+
+      <!-- Payment Terms (Fee Proposal PDF only) -->
+      <div class="pt-3 border-t border-slate-200 space-y-1.5">
+        <label class="block text-xs font-medium text-slate-700">Payment Terms (for Fee Proposal PDF only)</label>
+        <textarea id="edPaymentTerms" rows="2" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"></textarea>
+      </div>
+
+      <!-- Locked Fixed Company Terms Notice -->
+      <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1.5">
+        <div class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Locked Fixed Company Terms (Included Automatically)</div>
+        <div><strong class="text-slate-800">Header:</strong> EML CONTRACTING LIMITED</div>
+        <div><strong class="text-slate-800">Address:</strong> UNIT 17, 6/F, HOUSTON CENTRE, 63 MODY ROAD, TSIM SHA TSUI, HONG KONG</div>
+        <div><strong class="text-slate-800">Bank / TT:</strong> Account Name: EML CONTRACTING LIMITED · Account No.: 769-364944-883 · Bank: HANG SENG BANK · Remittance: info@eml-ltd.com · Settled within 14 calendar days upon present of invoice.</div>
+        <div><strong class="text-slate-800">Validity Period:</strong> 30 calendar days from the date of this proposal</div>
+        <div><strong class="text-slate-800">Disclaimer:</strong> Full standard disclaimer text is automatically appended to Fee Proposals.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: CLIENT DIRECTORY ==================== -->
+  <section id="tabClients" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-3 sm:p-6 space-y-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Client Directory</h2>
+          <p class="text-xs text-slate-500">Clients are only saved when you click Save Proposal or Preview PDF →. Add, edit, or clean up entries below.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnCleanJunkClients"
+            class="px-3.5 py-2 text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 rounded-lg cursor-pointer">
+            Clean Junk Entries
+          </button>
+          <button type="button" id="btnAddNewClient"
+            class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer">
+            + Add Client
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              <th class="py-2.5 px-3">Company Name (To:)</th>
+              <th class="py-2.5 px-3">Contact Person (Attn:)</th>
+              <th class="py-2.5 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clientsTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: SETTINGS (BRAND ASSETS & BACKUP) ==================== -->
+  <section id="tabSettings" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-3 sm:p-6 space-y-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <div class="border-b border-slate-200 pb-3">
+        <h2 class="text-base font-bold text-slate-900">Brand Assets (Embedded Defaults + Optional Override)</h2>
+        <p class="text-xs text-slate-500">Default EML Logo, Company Chop, and both Director signatures are hardcoded in this HTML file so they always render even in incognito mode or after clearing cache. Upload below only if you want to temporarily override them.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold">EML Logo (PNG/JPG)</span>
+            <button type="button" id="btnResetLogo" class="text-xs text-indigo-700 hover:underline hidden cursor-pointer">Reset to Embedded Default</button>
+          </div>
+          <div class="h-20 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-2">
+            <img id="setLogoPrev" class="max-h-full max-w-full object-contain" alt="EML Logo" />
+          </div>
+          <input type="file" id="inpSetLogo" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 cursor-pointer" />
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold">Company Chop (PNG/JPG)</span>
+            <button type="button" id="btnResetChop" class="text-xs text-indigo-700 hover:underline hidden cursor-pointer">Reset to Embedded Default</button>
+          </div>
+          <div class="h-20 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-2">
+            <img id="setChopPrev" class="max-h-full max-w-full object-contain" alt="Company Chop" />
+          </div>
+          <input type="file" id="inpSetChop" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 cursor-pointer" />
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold">Lawrence Liu Signature</span>
+            <button type="button" id="btnResetSigLaw" class="text-xs text-indigo-700 hover:underline hidden cursor-pointer">Reset to Embedded Default</button>
+          </div>
+          <div class="h-20 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-2">
+            <img id="setSigLawPrev" class="max-h-full max-w-full object-contain" alt="Lawrence Liu Signature" />
+          </div>
+          <input type="file" id="inpSetSigLaw" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 cursor-pointer" />
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold">Phoebe Ip Signature</span>
+            <button type="button" id="btnResetSigPho" class="text-xs text-indigo-700 hover:underline hidden cursor-pointer">Reset to Embedded Default</button>
+          </div>
+          <div class="h-20 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-2">
+            <img id="setSigPhoPrev" class="max-h-full max-w-full object-contain" alt="Phoebe Ip Signature" />
+          </div>
+          <input type="file" id="inpSetSigPho" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Backup / Restore JSON -->
+      <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Data Backup &amp; Restore</h3>
+          <p class="text-xs text-slate-500">Exports all proposals, invoices, clients, and optional custom asset overrides.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btnExportJson" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer">
+            Export JSON Backup
+          </button>
+          <label class="px-4 py-2 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">
+            Import JSON
+            <input type="file" id="inpImportJson" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: PURE ENGLISH A4 PREVIEW & PDF EXPORT ==================== -->
+  <section id="tabPreview" class="hidden flex-1 flex flex-col">
+    <!-- Action Toolbar -->
+    <div class="no-print bg-slate-900 text-white px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
+        <span id="pvToolbarBadge" class="px-2 py-0.5 rounded bg-white text-slate-900 font-bold text-[11px]">FEE PROPOSAL</span>
+        <span id="pvToolbarDocNo" class="font-mono">2027-FP-01</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="pvSignatoryQuick" class="px-2.5 py-1.5 text-xs bg-slate-800 border border-slate-600 text-white rounded-lg focus:outline-none">
+          <option value="lawrence">Lawrence Liu - Project Director</option>
+          <option value="phoebe">Phoebe Ip - Project Director</option>
+        </select>
+        <button type="button" id="btnPrintVector"
+          class="px-4 py-1.5 text-xs sm:text-sm font-semibold bg-white text-slate-900 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+          Vector Crisp PDF (Print / Save)
+        </button>
+        <button type="button" id="btnDownloadHdPdf"
+          class="px-3.5 py-1.5 text-xs font-medium border border-slate-500 text-white hover:bg-slate-800 rounded-lg transition cursor-pointer">
+          Direct Download PDF (Mobile)
+        </button>
+      </div>
+    </div>
+
+    <!-- A4 Canvas Container -->
+    <div class="print-container flex-1 bg-slate-200 overflow-x-auto overflow-y-auto custom-scroll p-3 sm:p-8 flex justify-center items-start">
+      <div class="a4-sheet" id="a4Sheet">
+
+        <!-- Header with Logo on Left -->
+        <div class="flex items-center gap-4 pb-3 border-b-2 border-black">
+          <div class="w-16 h-16 flex items-center justify-center shrink-0">
+            <img id="a4LogoImg" alt="EML Logo" class="max-h-16 max-w-16 object-contain" />
+          </div>
+          <div class="flex-1">
+            <div class="text-[16pt] font-bold tracking-wide leading-tight">EML CONTRACTING LIMITED</div>
+            <div class="text-[8.4pt] mt-0.5">UNIT 17, 6/F, HOUSTON CENTRE, 63 MODY ROAD, TSIM SHA TSUI, HONG KONG</div>
+          </div>
+        </div>
+
+        <!-- Pure English Title -->
+        <div class="pt-4 pb-3 text-center">
+          <h2 id="a4Title" class="text-[13.5pt] font-bold tracking-widest uppercase underline underline-offset-4">FEE PROPOSAL</h2>
+        </div>
+
+        <!-- Meta Block -->
+        <div class="grid grid-cols-12 gap-y-1 text-[9.2pt] mb-3.5">
+          <div class="col-span-7 flex pr-2">
+            <span class="w-16 font-bold shrink-0">To:</span>
+            <span id="a4To" class="flex-1"></span>
+          </div>
+          <div class="col-span-5 flex">
+            <span class="w-28 font-bold shrink-0">Date:</span>
+            <span id="a4Date" class="flex-1"></span>
+          </div>
+          <div class="col-span-7 flex pr-2">
+            <span class="w-16 font-bold shrink-0">Attn:</span>
+            <span id="a4Attn" class="flex-1"></span>
+          </div>
+          <div class="col-span-5 flex">
+            <span id="a4NoLabel" class="w-28 font-bold shrink-0">No.:</span>
+            <span id="a4NoValue" class="flex-1 font-bold"></span>
+          </div>
+          <!-- Invoice Reference Fields -->
+          <div id="a4InvMetaRows" class="col-span-12 grid grid-cols-12 gap-y-1 hidden">
+            <div class="col-span-7 flex pr-2">
+              <span class="w-24 font-bold shrink-0">Project No.:</span>
+              <span id="a4ProjectNo" class="flex-1 font-bold"></span>
+            </div>
+            <div class="col-span-5 flex">
+              <span class="w-28 font-bold shrink-0">Ref. Proposal No.:</span>
+              <span id="a4RefProposalNo" class="flex-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description / Project Name -->
+        <div class="flex text-[9.2pt] pb-2 mb-3 border-b border-black">
+          <span id="a4DescLabel" class="w-28 font-bold shrink-0">Description:</span>
+          <span id="a4Description" class="flex-1 font-bold preserve-lines"></span>
+        </div>
+
+        <!-- Invoice: Contract Sum prominently BEFORE Fee Breakdown Table -->
+        <div id="a4InvTopContractSum" class="hidden text-[9.4pt] font-bold mb-2">
+          Contract Sum: <span id="a4InvContractSum">HK$ 0.00</span>
+        </div>
+
+        <!-- Table Heading -->
+        <div id="a4TableSectionLabel" class="text-[9.2pt] font-bold underline mb-1.5">Service Fee &amp; Payment:</div>
+
+        <!-- Pure Black & White Fee Table -->
+        <table class="w-full border-collapse text-[8.9pt] mb-3.5 border border-black table-fixed">
+          <thead>
+            <tr class="border-b border-black">
+              <th class="py-1.5 px-2 text-center font-bold border-r border-black w-12">Item</th>
+              <th id="a4Col2Header" class="py-1.5 px-2.5 text-left font-bold border-r border-black">Scopes of services &amp; Exclusions</th>
+              <th class="py-1.5 px-2.5 text-right font-bold w-32">Amount (HK$)</th>
+            </tr>
+          </thead>
+          <tbody id="a4TableBody"></tbody>
+          <tfoot>
+            <tr class="border-t border-black">
+              <td colspan="2" id="a4TableTotalLabel" class="py-1.5 px-2.5 text-right font-bold border-r border-black">Total Amount:</td>
+              <td id="a4TableTotalValue" class="py-1.5 px-2.5 text-right font-bold whitespace-nowrap"></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- Fee Proposal: Payment Terms (Hidden on Invoice PDF) -->
+        <div id="a4PaymentTermsBlock" class="text-[8.6pt] space-y-1 mb-2.5 keep-together">
+          <div class="font-bold underline">Payment Terms:</div>
+          <div id="a4PaymentTermsText" class="preserve-lines pl-3 leading-snug"></div>
+        </div>
+
+        <!-- Invoice: Concise Prior Payments & Single Remaining Sentence -->
+        <div id="a4InvoiceSummaryBlock" class="hidden mb-3 text-[8.8pt] space-y-1.5 keep-together">
+          <div id="a4InvPrevPaymentsWrap" class="hidden text-[8.5pt] leading-snug">
+            <span class="font-bold">Previous Payments Received: </span>
+            <span id="a4InvPrevPayments">None</span>
+          </div>
+          <div class="text-[9pt] font-bold">
+            Remaining payment after this invoice: <span id="a4InvRemaining">HK$ 0.00</span>.
+          </div>
+        </div>
+
+        <!-- Fixed Bank / Cheque / TT Instructions -->
+        <div class="text-[8.6pt] space-y-1 mb-3 keep-together">
+          <div class="leading-snug">Please prepare the crossed cheque payable to "EML CONTRACTING LIMITED" or by telegraphic transfer to:-</div>
+          <div class="grid grid-cols-12 gap-x-1 mt-1 pl-4 text-[8.6pt] leading-snug">
+            <div class="col-span-3 font-bold">Account Name :</div>
+            <div class="col-span-9 font-bold">EML CONTRACTING LIMITED</div>
+            <div class="col-span-3 font-bold">Account No. :</div>
+            <div class="col-span-9 font-bold">769-364944-883</div>
+            <div class="col-span-3 font-bold">Bank Name :</div>
+            <div class="col-span-9 font-bold">HANG SENG BANK</div>
+          </div>
+          <div class="preserve-lines mt-1.5 leading-snug">Please quote the invoice number as a reference when paying and email the remittance advice to info@eml-ltd.com
+The payment shall be settled within 14 calendar days upon present of invoice.</div>
+        </div>
+
+        <!-- Fee Proposal Only: Validity Period -->
+        <div id="a4ValidityBlock" class="text-[8.6pt] mb-2.5 keep-together">
+          <div class="font-bold underline mb-0.5">Validity Period:</div>
+          <div class="leading-snug">The terms and conditions proposed in this fee proposal will be valid for 30 calendar days from the date of this proposal</div>
+        </div>
+
+        <!-- Fee Proposal Only: Disclaimer -->
+        <div id="a4DisclaimerBlock" class="text-[7.4pt] leading-snug mb-5 keep-together">
+          <div class="font-bold underline mb-0.5">Disclaimer:</div>
+          <div class="preserve-lines text-justify">* Our services pertain to the works as described. the services exclude attendance to any works at other areas, unauthorized building works, building repairing/maintenance, site measurement, temporary works, design of waterproofing, shop/fabrication/erection drawings, building services, plumbing/drainage design, environmental, licensing, town planning/land/lease matters, etc.
+* Termination of this appointment shall be by reasonable notice from either party. On Termination, we shall be entitled to payment of the full fee for the particular Work Stage or Work under preparation. Should this agreement be terminated prior to the completion of the project, the Client shall be entitled to continue to use the relevant plans for this project PROVIDED ALWAYS that the fee payable On Termination of appointment after submission of plans shall be deemed to include the fee payable for the approval of the said plans.</div>
+        </div>
+
+        <!-- Dual Signature Block -->
+        <div class="grid grid-cols-2 gap-10 pt-2 text-[9pt] keep-together">
+          <!-- Left: EML Signature + Company Chop Overlay -->
+          <div class="flex flex-col justify-between min-h-[140px]">
+            <div class="font-bold uppercase">EML CONTRACTING LIMITED</div>
+            <div class="mt-2">
+              <div class="relative h-24 w-56 flex items-end">
+                <img id="a4SigImg" alt="Signature" class="max-h-16 max-w-[140px] object-contain relative z-10" />
+                <img id="a4ChopImg" alt="Company Chop" class="max-h-20 max-w-[84px] object-contain absolute left-20 bottom-0 z-0 opacity-90" />
+              </div>
+              <div class="border-b border-black w-56 mb-1"></div>
+              <div id="a4SigName" class="font-bold">Lawrence Liu</div>
+              <div id="a4SigTitle">Project Director</div>
+            </div>
+          </div>
+
+          <!-- Right: Client Confirmation (Fee Proposal only) -->
+          <div id="a4ClientSigBlock" class="flex flex-col justify-between min-h-[140px]">
+            <div>
+              <div class="font-bold">Confirmed and Acceptance</div>
+              <div class="text-[8.3pt]">with company chop</div>
+            </div>
+            <div class="mt-10 space-y-2.5">
+              <div class="border-b border-black w-full mb-1"></div>
+              <div class="flex items-end">
+                <span class="w-16 shrink-0 font-bold">Sign by:</span>
+                <span class="border-b border-black flex-1"></span>
+              </div>
+              <div class="flex items-end">
+                <span class="w-16 shrink-0 font-bold">Date:</span>
+                <span class="border-b border-black flex-1"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: Mark as Awarded -->
+  <div id="modalAwarded" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Mark as Awarded</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Proposal: <span id="awdFpNo" class="font-mono font-bold text-slate-900"></span></p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Project Number (e.g. 27001)</label>
+          <input type="text" id="inpAwdProjectNo" placeholder="27001" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Project Name</label>
+          <input type="text" id="inpAwdProjectName" placeholder="e.g. Chow Sang Sang Signboard" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Awarded Date</label>
+          <input type="text" id="inpAwdDate" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-close="modalAwarded" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveAwarded" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Confirm Awarded</button>
       </div>
     </div>
   </div>
 
-  <!-- ISSUE INVOICE MODAL -->
-  <div id="invModal" class="modal-bg no-print">
-    <div class="modal">
-      <h3>Issue Percentage Invoice</h3>
-      <input type="hidden" id="im_proposal_id" />
-      <label>Invoice No.</label>
-      <input id="im_inv_no" style="margin-bottom:10px;" />
-      <label>Percentage (%)</label>
-      <input id="im_pct" type="number" step="0.01" value="50" style="margin-bottom:14px;" />
-      <div class="actions">
-        <button class="btn" onclick="confirmIssueInvoice()">Issue Invoice</button>
-        <button class="btn btn-outline" onclick="closeModal('invModal')">Cancel</button>
+  <!-- Modal: Issue Invoice -->
+  <div id="modalIssueInvoice" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Issue Invoice</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Project: <span id="invModalProjTitle" class="font-semibold text-slate-900"></span></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Invoice No.</label>
+          <input type="text" id="inpInvNo" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Invoice Date</label>
+          <input type="text" id="inpInvDate" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Quick Percentage (%)</label>
+        <div class="flex flex-wrap gap-1.5 mb-2.5">
+          <button type="button" data-pct="50" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-900 bg-slate-900 text-white cursor-pointer">50%</button>
+          <button type="button" data-pct="40" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">40%</button>
+          <button type="button" data-pct="30" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">30%</button>
+          <button type="button" data-pct="20" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">20%</button>
+          <button type="button" data-pct="10" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">10%</button>
+          <button type="button" data-pct="100" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">100%</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Custom %</label>
+            <input type="number" id="inpInvPct" step="0.01" min="0" max="100" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Amount (HK$)</label>
+            <input type="number" id="inpInvAmt" step="0.01" min="0" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Invoice Item Description</label>
+        <input type="text" id="inpInvDesc" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Signatory</label>
+        <select id="inpInvSignatory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+          <option value="lawrence">Lawrence Liu - Project Director</option>
+          <option value="phoebe">Phoebe Ip - Project Director</option>
+        </select>
+      </div>
+
+      <!-- Live Financial Summary inside Modal -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+        <div class="flex justify-between">
+          <span class="text-slate-600 font-medium">Contract Sum:</span>
+          <span id="invSumContract" class="font-mono font-bold">HK$ 0.00</span>
+        </div>
+        <div class="pt-1 border-t border-slate-200">
+          <div class="text-slate-600 font-medium mb-0.5">Previous Payments Received:</div>
+          <div id="invSumPrevPaid" class="text-[11px] text-slate-700 leading-snug">None</div>
+        </div>
+        <div class="flex justify-between pt-1 border-t border-slate-200">
+          <span class="text-slate-900 font-bold">This Invoice Amount:</span>
+          <span id="invSumThis" class="font-mono font-bold text-slate-900">HK$ 0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-700 font-bold">Remaining Payment after this Invoice:</span>
+          <span id="invSumRemaining" class="font-mono font-bold text-indigo-700">HK$ 0.00</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close="modalIssueInvoice" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveAndPreviewInv" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Issue &amp; Preview PDF →</button>
       </div>
     </div>
   </div>
 
-  <!-- MARK PAID MODAL -->
-  <div id="paidModal" class="modal-bg no-print">
-    <div class="modal">
-      <h3>Mark Invoice as Paid</h3>
-      <input type="hidden" id="pm_id" />
-      <label>Paid Date</label>
-      <input id="pm_date" type="date" style="margin-bottom:14px;" />
-      <div class="actions">
-        <button class="btn btn-success" onclick="confirmMarkPaid()">Confirm Paid</button>
-        <button class="btn btn-outline" onclick="closeModal('paidModal')">Cancel</button>
+  <!-- Modal: Record Payment -->
+  <div id="modalPayment" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Record Payment</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Invoice: <span id="payInvNoLabel" class="font-mono font-bold text-slate-900"></span></p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Date Received</label>
+          <input type="text" id="inpPayDate" placeholder="e.g. 27-DEC-26" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Amount Received (HK$)</label>
+          <input type="number" id="inpPayAmount" step="0.01" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button type="button" id="btnMarkUnpaid" class="px-3 py-2 text-xs font-medium border border-amber-300 bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100 cursor-pointer">Mark Unpaid</button>
+        <div class="flex gap-2">
+          <button type="button" data-close="modalPayment" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="button" id="btnSavePaid" class="px-4 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 cursor-pointer">Mark Paid</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Client -->
+  <div id="modalClient" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <h3 id="modalClientTitle" class="text-base font-bold text-slate-900">Add Client</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Company Name (To:)</label>
+          <input type="text" id="inpClientModalTo" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Contact Person (Attn:)</label>
+          <input type="text" id="inpClientModalAttn" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-close="modalClient" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveClientModal" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Save Client</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation -->
+  <div id="modalDelete" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-bold text-red-700">Confirm Delete</h3>
+      <p id="deleteModalMsg" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close="modalDelete" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnConfirmDelete" class="px-4 py-2 text-xs font-semibold bg-red-700 text-white rounded-lg hover:bg-red-800 cursor-pointer">Delete</button>
       </div>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://wsesvzgbqdymgeecrblf.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_48xLTwloawAZeJKYQ0IeMw_e6pGAKEl';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const DB_KEY = 'eml_manager_pwa_db_v1';
+    const SYNC_KEY = 'eml_manager_sync_state_v1';
 
-    let state = { clients: [], proposals: [], invoices: [] };
-    let currentDocName = 'EML_Document';
+    /* Placeholder for future Supabase / Cloud Sync endpoint */
+    const CLOUD_SYNC_ENDPOINT = '';
 
-    function money(n) {
-      return Number(n || 0).toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function setSyncStatus(mode, text) {
-      const el = document.getElementById('syncBadge');
-      el.className = 'badge ' + (mode === 'ok' ? 'badge-ok' : mode === 'err' ? 'badge-err' : 'badge-sync');
-      el.textContent = text;
-      if (mode === 'ok') {
-        document.getElementById('lastSynced').textContent = new Date().toLocaleTimeString();
-      }
-    }
-    function showTab(name, btn) {
-      ['proposals', 'invoices', 'clients'].forEach(t => {
-        document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
-      });
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-    }
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    /* Hardcoded Embedded Brand Assets (always available even in incognito / cache cleared / GitHub Pages) */
+    const DEFAULT_ASSETS = {
+      logo: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+          <path d="M26 26V14H96L64 48" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 42L44 60L62 78" stroke="#7a7a7a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 94V106H96L64 72" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      ),
+      companyChop: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+          <defs>
+            <path id="topArc" d="M 28,80 A 52,52 0 1,1 132,80" />
+            <path id="botArc" d="M 134,80 A 54,54 0 1,1 26,80" />
+          </defs>
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#1e3a8a" stroke-width="4.5"/>
+          <circle cx="80" cy="80" r="46" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+          <text font-family="Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#1e3a8a" letter-spacing="1.2">
+            <textPath href="#topArc" startOffset="50%" text-anchor="middle">EML CONTRACTING</textPath>
+          </text>
+          <text font-family="Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#1e3a8a" letter-spacing="2.2">
+            <textPath href="#botArc" startOffset="50%" text-anchor="middle">LIMITED</textPath>
+          </text>
+          <text x="80" y="86" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#1e3a8a" text-anchor="middle">*</text>
+        </svg>`
+      ),
+      sigLawrence: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 90" fill="none">
+          <path d="M58 10 C70 10, 74 42, 68 68 C62 84, 34 86, 22 72 C12 58, 22 40, 44 48 C66 56, 78 78, 92 66 C98 60, 100 50, 108 62 C114 70, 122 68, 128 56 C132 50, 138 66, 148 68 C158 70, 166 54, 174 52 C180 52, 182 64, 188 64" stroke="#1e2a78" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M196 52 L204 42" stroke="#1e2a78" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>`
+      ),
+      sigPhoebe: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 90" fill="none">
+          <path d="M18 32 C46 18, 86 14, 92 26 C96 36, 74 46, 56 46 C46 46, 62 36, 94 34 C128 32, 186 20, 200 26 C206 30, 198 44, 178 46 C140 50, 88 52, 54 54" stroke="#111827" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M58 22 L42 78" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>`
+      )
+    };
 
-    async function syncAll(manual = false) {
-      setSyncStatus('sync', 'Syncing...');
+    const DEFAULT_SCOPE_TEXT = `Scopes of services:
+- To provide AP, RSE & RMWC Service to prepare necessary documents for Minor works submission to Buildings Department
+
+Exclusions:
+- Any A&A or Minor Works Submission unless above-mentioned;
+- Any Government fee including fee for processing of plans, any charges as required by other Government Department and Utility companies
+- Any Consultancy Service for Licensing; Application, Building Services Engineer and/or other Professionals unless above-mentioned;
+- Any interior design and E&M design
+- Preparation of DMC Plan, Deed Poll Plan, and Assignment Plan;
+- Any construction cost and material testing;
+- Preparation of any tender documents;
+- Full Time T1 on site.`;
+
+    const DEFAULT_PAYMENT_TERMS = `- 50% deposit upon confirmation of this fee proposal or appointment
+- 50% upon submission of report`;
+
+    function todayFormatted() {
+      const d = new Date();
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      return `${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+    }
+
+    function fmtMoney(n) {
+      const num = parseFloat(n) || 0;
+      return num.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function contractSumOf(p) {
+      return (p?.items || []).reduce((s, it) => s + (parseFloat(it.amount) || 0), 0);
+    }
+
+    function seedDB() {
+      return {
+        clients: [
+          { to: 'Chung Kai Decoration Works Ltd.', attn: 'Mr. Alan' }
+        ],
+        assets: { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' },
+        proposals: [
+          {
+            id: 'fp_seed_1',
+            proposalNo: '2027-FP-01',
+            date: todayFormatted(),
+            clientTo: 'Chung Kai Decoration Works Ltd.',
+            clientAttn: 'Mr. Alan',
+            description: 'Class 2 Minor Works Submission for chow sang sang signboard',
+            status: 'Draft',
+            signatory: 'lawrence',
+            items: [{ description: DEFAULT_SCOPE_TEXT, amount: 50000 }],
+            paymentTerms: DEFAULT_PAYMENT_TERMS,
+            projectNo: '',
+            projectName: '',
+            awardedDate: '',
+            invoices: []
+          }
+        ]
+      };
+    }
+
+    let db = (() => {
       try {
-        const [cRes, pRes, iRes] = await Promise.all([
-          db.from('clients').select('*').order('name'),
-          db.from('proposals').select('*').order('created_at', { ascending: false }),
-          db.from('invoices').select('*').order('created_at', { ascending: false })
-        ]);
-        if (cRes.error) throw cRes.error;
-        if (pRes.error) throw pRes.error;
-        if (iRes.error) throw iRes.error;
-        state.clients = cRes.data || [];
-        state.proposals = pRes.data || [];
-        state.invoices = iRes.data || [];
-        localStorage.setItem('eml_cloud_cache', JSON.stringify(state));
-        setSyncStatus('ok', 'Synced');
-      } catch (e) {
-        console.error(e);
-        const cached = localStorage.getItem('eml_cloud_cache');
-        if (cached) state = JSON.parse(cached);
-        setSyncStatus('err', 'Offline / Sync Error');
-        if (manual) alert('Sync error: ' + (e.message || e));
-      }
-      renderAll();
-      if (!document.getElementById('p_id').value && !document.getElementById('p_fp_no').value) {
-        document.getElementById('p_fp_no').value = nextFPNo();
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.assets) parsed.assets = { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' };
+          if (!Array.isArray(parsed.clients)) parsed.clients = [];
+          if (!Array.isArray(parsed.proposals)) parsed.proposals = [];
+          return parsed;
+        }
+      } catch (e) { console.warn(e); }
+      return seedDB();
+    })();
+
+    /* ---------- CLOUD SYNC STATE ---------- */
+    function getSyncState() {
+      try {
+        return JSON.parse(localStorage.getItem(SYNC_KEY)) || { isDirty: false, lastSyncedAt: null, pendingChanges: 0 };
+      } catch {
+        return { isDirty: false, lastSyncedAt: null, pendingChanges: 0 };
       }
     }
 
-    function nextFPNo() {
-      const yr = new Date().getFullYear();
+    function saveSyncState(s) {
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(s)); } catch (e) { console.warn(e); }
+      renderSyncBar();
+    }
+
+    function markUnsynced() {
+      const s = getSyncState();
+      s.isDirty = true;
+      s.pendingChanges = (s.pendingChanges || 0) + 1;
+      saveSyncState(s);
+    }
+
+    function renderSyncBar() {
+      const s = getSyncState();
+      const badge = document.getElementById('syncBadge');
+      const last = document.getElementById('lastSyncText');
+      if (!badge || !last) return;
+      if (s.isDirty) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.textContent = `● Unsynced (${s.pendingChanges})`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = '✓ Local Saved';
+      }
+      last.textContent = s.lastSyncedAt ? `Last sync: ${s.lastSyncedAt}` : 'Last sync: Local only';
+    }
+
+    async function syncToCloud() {
+      const btn = document.getElementById('btnSyncNow');
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      try {
+        if (!CLOUD_SYNC_ENDPOINT) {
+          toast('Cloud endpoint not connected yet — use Settings → Export JSON to back up');
+          return;
+        }
+        const res = await fetch(CLOUD_SYNC_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ exportedAt: new Date().toISOString(), ...db })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveSyncState({ isDirty: false, lastSyncedAt: now, pendingChanges: 0 });
+        toast('Synced to cloud');
+      } catch (err) {
+        console.warn(err);
+        toast('Sync failed — data kept safely in browser');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Now';
+      }
+    }
+
+    function saveDB(markDirty = true) {
+      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { console.warn(e); }
+      if (markDirty) markUnsynced();
+    }
+
+    let activeProposalId = db.proposals[0]?.id || null;
+    let previewMode = 'proposal';
+    let activeInvoiceNo = null;
+    let pendingAwardId = null;
+    let pendingInvProposalId = null;
+    let pendingPayRef = null;
+    let pendingClientEditIdx = null;
+    let pendingDeleteRef = null;
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2400);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function nextFpNumber() {
+      const yr = new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
       const prefix = `${yr}-FP-`;
-      const nums = state.proposals
-        .map(p => p.fp_no || '')
-        .filter(s => s.startsWith(prefix))
-        .map(s => parseInt(s.replace(prefix, ''), 10) || 0);
-      const next = (nums.length ? Math.max(...nums) : 0) + 1;
-      return prefix + String(next).padStart(2, '0');
+      let maxN = 0;
+      db.proposals.forEach(p => {
+        if (p.proposalNo && p.proposalNo.startsWith(prefix)) {
+          const n = parseInt(p.proposalNo.slice(prefix.length), 10);
+          if (!isNaN(n) && n > maxN) maxN = n;
+        }
+      });
+      return `${prefix}${String(maxN + 1).padStart(2, '0')}`;
     }
 
-    function renderAll() {
-      document.getElementById('clientList').innerHTML = state.clients
-        .map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
-
-      document.getElementById('proposalRows').innerHTML = state.proposals.map(p => {
-        const badge = p.status === 'Awarded'
-          ? `<span class="badge badge-awarded">Awarded</span>${p.project_no ? `<div style="font-size:11px;color:#555;">${escapeHtml(p.project_no)}</div>` : ''}`
-          : `<span class="badge badge-draft">${escapeHtml(p.status || 'Draft')}</span>`;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(p.fp_no)}</strong></td>
-            <td><div>${escapeHtml(p.client_name)}</div><div style="font-size:11px;color:#666;">Attn: ${escapeHtml(p.attn || '-')}</div></td>
-            <td style="max-width:260px;">${escapeHtml((p.description || '').slice(0, 80))}</td>
-            <td class="num">${money(p.amount)}</td>
-            <td>${badge}</td>
-            <td class="actions">
-              <button class="btn btn-sm btn-outline" onclick="previewProposal('${p.id}')">PDF</button>
-              <button class="btn btn-sm btn-outline" onclick="editProposal('${p.id}')">Edit</button>
-              ${p.status !== 'Awarded'
-                ? `<button class="btn btn-sm" onclick="openAward('${p.id}')">Award</button>`
-                : `<button class="btn btn-sm btn-success" onclick="openIssueInvoice('${p.id}')">+ Invoice</button>`}
-              <button class="btn btn-sm btn-danger" onclick="deleteProposal('${p.id}')">Del</button>
-            </td>
-          </tr>`;
-      }).join('') || '<tr><td colspan="6" style="text-align:center;color:#777;">No proposals yet.</td></tr>';
-
-      document.getElementById('invoiceRows').innerHTML = state.invoices.map(inv => {
-        const p = state.proposals.find(x => x.id === inv.proposal_id) || {};
-        const badge = inv.is_paid
-          ? `<span class="badge badge-paid">Paid ${inv.paid_date || ''}</span>`
-          : `<span class="badge badge-unpaid">Unpaid</span>`;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(inv.invoice_no)}</strong></td>
-            <td>${escapeHtml(p.fp_no || '-')} ${p.project_no ? '/ ' + escapeHtml(p.project_no) : ''}</td>
-            <td>${escapeHtml(p.client_name || '-')}</td>
-            <td class="num">${Number(inv.percentage || 0)}%</td>
-            <td class="num">${money(inv.amount)}</td>
-            <td>${badge}</td>
-            <td class="actions">
-              <button class="btn btn-sm btn-outline" onclick="previewInvoice('${inv.id}')">PDF</button>
-              ${!inv.is_paid ? `<button class="btn btn-sm btn-success" onclick="openMarkPaid('${inv.id}')">Mark Paid</button>` : ''}
-              <button class="btn btn-sm btn-danger" onclick="deleteInvoice('${inv.id}')">Del</button>
-            </td>
-          </tr>`;
-      }).join('') || '<tr><td colspan="7" style="text-align:center;color:#777;">No invoices yet.</td></tr>';
-
-      document.getElementById('clientRows').innerHTML = state.clients.map(c => `
-        <tr>
-          <td><strong>${escapeHtml(c.name)}</strong></td>
-          <td>${escapeHtml(c.attn || '-')}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteClient('${c.id}')">Del</button></td>
-        </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;color:#777;">No clients yet.</td></tr>';
+    function rememberClient(to, attn) {
+      const cTo = (to || '').trim();
+      const cAttn = (attn || '').trim();
+      if (!cTo) return;
+      const found = db.clients.find(c => c.to.toLowerCase() === cTo.toLowerCase());
+      if (found) found.attn = cAttn;
+      else db.clients.push({ to: cTo, attn: cAttn });
     }
 
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-
-    function resetProposalForm() {
-      document.getElementById('p_id').value = '';
-      document.getElementById('p_fp_no').value = nextFPNo();
-      document.getElementById('p_client').value = '';
-      document.getElementById('p_attn').value = '';
-      document.getElementById('p_amount').value = '';
-      document.getElementById('p_proj_name').value = '';
-      document.getElementById('p_desc').value = '';
-    }
-    function editProposal(id) {
-      const p = state.proposals.find(x => x.id === id);
-      if (!p) return;
-      document.getElementById('p_id').value = p.id;
-      document.getElementById('p_fp_no').value = p.fp_no || '';
-      document.getElementById('p_client').value = p.client_name || '';
-      document.getElementById('p_attn').value = p.attn || '';
-      document.getElementById('p_amount').value = p.amount || '';
-      document.getElementById('p_signatory').value = p.signatory || 'Lawrence Liu';
-      document.getElementById('p_proj_name').value = p.project_name || '';
-      document.getElementById('p_desc').value = p.description || '';
+    function switchTab(tab) {
+      const map = { summary: 'tabSummary', editor: 'tabEditor', clients: 'tabClients', settings: 'tabSettings', preview: 'tabPreview' };
+      Object.entries(map).forEach(([k, id]) => document.getElementById(id).classList.toggle('hidden', k !== tab));
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap cursor-pointer'
+          : 'nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer';
+      });
+      if (tab === 'summary') renderSummary();
+      if (tab === 'clients') renderClients();
+      if (tab === 'settings') renderSettings();
+      if (tab === 'preview') renderA4Preview();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    async function saveProposal() {
-      const id = document.getElementById('p_id').value;
-      const payload = {
-        fp_no: document.getElementById('p_fp_no').value.trim(),
-        client_name: document.getElementById('p_client').value.trim(),
-        attn: document.getElementById('p_attn').value.trim(),
-        amount: parseFloat(document.getElementById('p_amount').value) || 0,
-        signatory: document.getElementById('p_signatory').value,
-        project_name: document.getElementById('p_proj_name').value.trim(),
-        description: document.getElementById('p_desc').value.trim(),
-        updated_at: new Date().toISOString()
-      };
-      if (!payload.fp_no || !payload.client_name) return alert('FP No. and Client Name are required.');
-      setSyncStatus('sync', 'Saving...');
-      try {
-        if (payload.client_name) {
-          await db.from('clients').upsert({ name: payload.client_name, attn: payload.attn }, { onConflict: 'name' });
+
+    /* ---------- BRAND ASSETS ---------- */
+    function getEffectiveAsset(key) {
+      const a = db.assets || {};
+      if (key === 'logo') return a.logo || DEFAULT_ASSETS.logo;
+      if (key === 'chop') return a.chop || DEFAULT_ASSETS.companyChop;
+      if (key === 'sigLawrence') return a.sigLawrence || DEFAULT_ASSETS.sigLawrence;
+      if (key === 'sigPhoebe') return a.sigPhoebe || DEFAULT_ASSETS.sigPhoebe;
+      return '';
+    }
+
+    function applyAssets(sigKey) {
+      const logoSrc = getEffectiveAsset('logo');
+      document.getElementById('appBarLogoImg').src = logoSrc;
+      document.getElementById('a4LogoImg').src = logoSrc;
+      document.getElementById('a4ChopImg').src = getEffectiveAsset('chop');
+
+      const isPho = sigKey === 'phoebe';
+      document.getElementById('a4SigName').textContent = isPho ? 'Phoebe Ip' : 'Lawrence Liu';
+      document.getElementById('a4SigTitle').textContent = 'Project Director';
+      document.getElementById('a4SigImg').src = getEffectiveAsset(isPho ? 'sigPhoebe' : 'sigLawrence');
+    }
+
+    function renderSettings() {
+      const a = db.assets || {};
+      const list = [
+        ['logo', 'setLogoPrev', 'btnResetLogo'],
+        ['chop', 'setChopPrev', 'btnResetChop'],
+        ['sigLawrence', 'setSigLawPrev', 'btnResetSigLaw'],
+        ['sigPhoebe', 'setSigPhoPrev', 'btnResetSigPho']
+      ];
+      list.forEach(([k, imgId, rstId]) => {
+        const isOverridden = !!a[k];
+        document.getElementById(imgId).src = getEffectiveAsset(k);
+        document.getElementById(rstId).classList.toggle('hidden', !isOverridden);
+      });
+    }
+
+    /* ---------- SUMMARY DASHBOARD ---------- */
+    function renderSummary() {
+      document.getElementById('nextFpBannerNumber').textContent = nextFpNumber();
+      let awarded = 0, quoted = 0, received = 0;
+
+      db.proposals.forEach(p => {
+        const cs = contractSumOf(p);
+        quoted += cs;
+        if (p.status === 'Awarded') awarded++;
+        (p.invoices || []).forEach(inv => {
+          if (inv.paid) received += (parseFloat(inv.receivedAmount ?? inv.amount) || 0);
+        });
+      });
+
+      const outstanding = Math.max(0, quoted - received);
+      document.getElementById('kpiTotalProposals').textContent = db.proposals.length;
+      document.getElementById('kpiAwarded').textContent = awarded;
+      document.getElementById('kpiQuoted').textContent = 'HK$ ' + fmtMoney(quoted).replace('.00','');
+      document.getElementById('kpiReceived').textContent = 'HK$ ' + fmtMoney(received).replace('.00','');
+      document.getElementById('kpiBalance').textContent = 'HK$ ' + fmtMoney(outstanding).replace('.00','');
+
+      const q = (document.getElementById('summarySearch').value || '').toLowerCase().trim();
+      const stFilter = document.getElementById('summaryStatusFilter').value;
+      const filtered = db.proposals.slice().reverse().filter(p => {
+        if (stFilter !== 'ALL' && p.status !== stFilter) return false;
+        if (!q) return true;
+        return [p.proposalNo, p.clientTo, p.clientAttn, p.description, p.projectNo, p.projectName]
+          .join(' ').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('summaryTableBody');
+      const mobile = document.getElementById('summaryCardsMobile');
+      const empty = document.getElementById('summaryEmptyState');
+      tbody.innerHTML = '';
+      mobile.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(p => {
+        const cs = contractSumOf(p);
+        const rcvd = (p.invoices || []).reduce((s, inv) => s + (inv.paid ? (parseFloat(inv.receivedAmount ?? inv.amount) || 0) : 0), 0);
+        const bal = Math.max(0, cs - rcvd);
+
+        const badgeHtml = p.status === 'Awarded'
+          ? `<span class="inline-block px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 rounded-md">Awarded</span>
+             <div class="text-[11px] font-mono font-bold mt-1 text-slate-900">${p.projectNo || ''}</div>
+             <div class="text-[11px] text-slate-500">${p.projectName || ''}</div>`
+          : `<span class="inline-block px-2 py-0.5 text-[11px] font-bold ${p.status === 'Sent' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'} rounded-md">${p.status || 'Draft'}</span>`;
+
+        const chipsHtml = (p.invoices || []).map((inv, idx) => {
+          const paid = !!inv.paid;
+          const style = paid
+            ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+            : 'bg-slate-100 text-slate-800 border-slate-300';
+          const info = paid ? ` ✓ ${inv.receivedDate || ''} · $${fmtMoney(inv.receivedAmount ?? inv.amount).replace('.00','')}` : '';
+          return `<div class="inline-flex items-center mr-1.5 mb-1.5 border rounded-lg overflow-hidden ${style}">
+            <button type="button" data-open-inv="${p.id}|${idx}" class="px-2 py-1 text-[11px] font-mono font-medium hover:underline cursor-pointer">${inv.invoiceNo}${info}</button>
+            <button type="button" data-pay-inv="${p.id}|${idx}" title="Record Payment" class="px-1.5 py-1 text-[11px] font-bold border-l border-current/20 hover:bg-black/5 cursor-pointer">${paid ? '✓' : '$'}</button>
+            <button type="button" data-del-inv="${p.id}|${idx}" title="Delete Invoice" class="px-1.5 py-1 text-[11px] font-bold border-l border-current/20 text-red-700 hover:bg-red-100 cursor-pointer">×</button>
+          </div>`;
+        }).join('') || '<span class="text-[11px] text-slate-400">No invoices</span>';
+
+        const finHtml = p.status === 'Awarded'
+          ? `<div class="text-[11px] text-emerald-700 font-medium">Rcvd: $${fmtMoney(rcvd).replace('.00','')}</div>
+             <div class="text-[11px] text-slate-500">Bal: $${fmtMoney(bal).replace('.00','')}</div>`
+          : '';
+
+        const actionsHtml = `
+          <div class="flex flex-wrap gap-1.5 justify-end">
+            <button type="button" data-edit="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">Edit</button>
+            <button type="button" data-preview="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">Preview PDF</button>
+            ${p.status !== 'Awarded'
+              ? `<button type="button" data-award="${p.id}" class="px-2.5 py-1 text-xs font-semibold bg-indigo-700 text-white hover:bg-indigo-800 rounded-lg cursor-pointer">Awarded</button>`
+              : `<button type="button" data-issue-inv="${p.id}" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer">+ Issue Invoice</button>`}
+            <button type="button" data-del-fp="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-red-300 text-red-700 bg-white hover:bg-red-50 rounded-lg cursor-pointer">Delete</button>
+          </div>`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 align-top';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <div class="font-mono font-bold text-slate-900">${p.proposalNo}</div>
+            <div class="text-[11px] text-slate-500">${p.date || ''}</div>
+          </td>
+          <td class="py-3.5 px-4 max-w-[260px]">
+            <div class="font-semibold text-slate-900">${p.clientTo || '-'}</div>
+            <div class="text-[11px] text-slate-500">${p.clientAttn ? 'Attn: ' + p.clientAttn : ''}</div>
+            <div class="text-[11px] text-slate-600 mt-1 line-clamp-2">${p.description || ''}</div>
+          </td>
+          <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+            <div class="font-bold text-slate-900">HK$ ${fmtMoney(cs)}</div>
+            ${finHtml}
+          </td>
+          <td class="py-3.5 px-4 whitespace-nowrap">${badgeHtml}</td>
+          <td class="py-3.5 px-4 max-w-[250px]">${chipsHtml}</td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">${actionsHtml}</td>`;
+        tbody.appendChild(tr);
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono font-bold text-sm text-slate-900">${p.proposalNo}</div>
+              <div class="text-[11px] text-slate-500">${p.date || ''}</div>
+            </div>
+            <div class="text-right">${badgeHtml}</div>
+          </div>
+          <div>
+            <div class="font-semibold text-sm text-slate-900">${p.clientTo || '-'}</div>
+            <div class="text-xs text-slate-500">${p.clientAttn ? 'Attn: ' + p.clientAttn : ''}</div>
+            <div class="text-xs text-slate-600 mt-1">${p.description || ''}</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div class="text-xs text-slate-500">Contract Sum</div>
+            <div class="text-right font-mono">
+              <div class="text-sm font-bold text-slate-900">HK$ ${fmtMoney(cs)}</div>
+              ${finHtml}
+            </div>
+          </div>
+          <div>${chipsHtml}</div>
+          <div class="pt-2 border-t border-slate-100">${actionsHtml}</div>`;
+        mobile.appendChild(card);
+      });
+
+      document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(b.dataset.edit));
+      document.querySelectorAll('[data-preview]').forEach(b => b.onclick = () => {
+        activeProposalId = b.dataset.preview; previewMode = 'proposal'; activeInvoiceNo = null; switchTab('preview');
+      });
+      document.querySelectorAll('[data-award]').forEach(b => b.onclick = () => openAwardModal(b.dataset.award));
+      document.querySelectorAll('[data-issue-inv]').forEach(b => b.onclick = () => openIssueInvoiceModal(b.dataset.issueInv));
+      document.querySelectorAll('[data-del-fp]').forEach(b => b.onclick = () => promptDelete('proposal', b.dataset.delFp));
+      document.querySelectorAll('[data-open-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.openInv.split('|');
+        const p = db.proposals.find(x => x.id === pid);
+        if (p && p.invoices[idx]) {
+          activeProposalId = pid; activeInvoiceNo = p.invoices[idx].invoiceNo; previewMode = 'invoice'; switchTab('preview');
         }
-        const res = id
-          ? await db.from('proposals').update(payload).eq('id', id)
-          : await db.from('proposals').insert(payload);
-        if (res.error) throw res.error;
-        resetProposalForm();
-        await syncAll();
-      } catch (e) {
-        setSyncStatus('err', 'Error');
-        alert('Save failed: ' + (e.message || e));
+      });
+      document.querySelectorAll('[data-pay-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.payInv.split('|');
+        openPaymentModal(pid, parseInt(idx, 10));
+      });
+      document.querySelectorAll('[data-del-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.delInv.split('|');
+        promptDelete('invoice', pid, parseInt(idx, 10));
+      });
+    }
+
+    /* ---------- EDITOR ---------- */
+    function createNewProposal() {
+      const p = {
+        id: 'fp_' + Date.now(),
+        proposalNo: nextFpNumber(),
+        date: todayFormatted(),
+        clientTo: '',
+        clientAttn: '',
+        description: '',
+        status: 'Draft',
+        signatory: 'lawrence',
+        items: [{ description: DEFAULT_SCOPE_TEXT, amount: 0 }],
+        paymentTerms: DEFAULT_PAYMENT_TERMS,
+        projectNo: '',
+        projectName: '',
+        awardedDate: '',
+        invoices: []
+      };
+      db.proposals.push(p);
+      saveDB();
+      openEditor(p.id);
+      toast(`Created ${p.proposalNo}`);
+    }
+
+    function openEditor(id) {
+      activeProposalId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('editorHeading').textContent = `Edit Fee Proposal (${p.proposalNo})`;
+      document.getElementById('edProposalNo').value = p.proposalNo || '';
+      document.getElementById('edDate').value = p.date || '';
+      document.getElementById('edClientTo').value = p.clientTo || '';
+      document.getElementById('edClientAttn').value = p.clientAttn || '';
+      document.getElementById('edStatus').value = p.status || 'Draft';
+      document.getElementById('edSignatory').value = p.signatory || 'lawrence';
+      document.getElementById('edDescription').value = p.description || '';
+      document.getElementById('edPaymentTerms').value = p.paymentTerms || DEFAULT_PAYMENT_TERMS;
+
+      const sel = document.getElementById('edClientSelect');
+      sel.innerHTML = '<option value="">-- Choose saved client or type a new client below --</option>';
+      db.clients.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${c.to}${c.attn ? ' — Attn: ' + c.attn : ''}`;
+        sel.appendChild(opt);
+      });
+
+      renderEditorItems(p);
+      switchTab('editor');
+    }
+
+    function renderEditorItems(p) {
+      const box = document.getElementById('edItemsContainer');
+      box.innerHTML = '';
+      p.items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2';
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between';
+        top.innerHTML = `<span class="text-xs font-bold text-slate-800">Item ${idx + 1}</span>`;
+        if (p.items.length > 1) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'text-xs text-red-700 hover:underline cursor-pointer';
+          rm.textContent = 'Remove';
+          rm.onclick = () => { p.items.splice(idx, 1); saveDB(); renderEditorItems(p); };
+          top.appendChild(rm);
+        }
+        const ta = document.createElement('textarea');
+        ta.rows = 6;
+        ta.className = 'w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900';
+        ta.value = item.description || '';
+        ta.oninput = (e) => { item.description = e.target.value; saveDB(); };
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2';
+        row.innerHTML = '<span class="text-xs font-medium text-slate-700">Amount (HK$)</span>';
+        const amt = document.createElement('input');
+        amt.type = 'number'; amt.step = '0.01';
+        amt.className = 'w-40 px-3 py-1.5 text-sm font-mono text-right border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900';
+        amt.value = item.amount;
+        amt.oninput = (e) => {
+          item.amount = e.target.value;
+          saveDB();
+          document.getElementById('edTotalDisplay').textContent = 'HK$ ' + fmtMoney(contractSumOf(p));
+        };
+        row.appendChild(amt);
+
+        div.append(top, ta, row);
+        box.appendChild(div);
+      });
+      document.getElementById('edTotalDisplay').textContent = 'HK$ ' + fmtMoney(contractSumOf(p));
+    }
+
+    function syncEditor(shouldRememberClient = false) {
+      const p = db.proposals.find(x => x.id === activeProposalId);
+      if (!p) return;
+      p.proposalNo = document.getElementById('edProposalNo').value.trim();
+      p.date = document.getElementById('edDate').value.trim();
+      p.clientTo = document.getElementById('edClientTo').value.trim();
+      p.clientAttn = document.getElementById('edClientAttn').value.trim();
+      p.status = document.getElementById('edStatus').value;
+      p.signatory = document.getElementById('edSignatory').value;
+      p.description = document.getElementById('edDescription').value;
+      p.paymentTerms = document.getElementById('edPaymentTerms').value;
+      if (shouldRememberClient) {
+        rememberClient(p.clientTo, p.clientAttn);
+      }
+      saveDB();
+    }
+
+    /* ---------- CLIENTS DIRECTORY ---------- */
+    function renderClients() {
+      const tbody = document.getElementById('clientsTableBody');
+      tbody.innerHTML = '';
+      if (!db.clients.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-8 text-center text-slate-400">No clients saved yet.</td></tr>';
+        return;
+      }
+      db.clients.forEach((c, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-semibold text-slate-900">${c.to}</td>
+          <td class="py-3 px-3 text-slate-600">${c.attn || '-'}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+            <button type="button" data-edit-cl="${idx}" class="px-2.5 py-1 text-xs border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Edit</button>
+            <button type="button" data-del-cl="${idx}" class="px-2.5 py-1 text-xs border border-red-300 text-red-700 rounded-lg hover:bg-red-50 cursor-pointer">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('[data-edit-cl]').forEach(b => b.onclick = () => {
+        const idx = parseInt(b.dataset.editCl, 10);
+        pendingClientEditIdx = idx;
+        document.getElementById('modalClientTitle').textContent = 'Edit Client';
+        document.getElementById('inpClientModalTo').value = db.clients[idx].to;
+        document.getElementById('inpClientModalAttn').value = db.clients[idx].attn || '';
+        openModal('modalClient');
+      });
+      tbody.querySelectorAll('[data-del-cl]').forEach(b => b.onclick = () => promptDelete('client', null, parseInt(b.dataset.delCl, 10)));
+    }
+
+    /* ---------- MODALS LOGIC ---------- */
+    function openAwardModal(id) {
+      pendingAwardId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('awdFpNo').textContent = p.proposalNo;
+      document.getElementById('inpAwdProjectNo').value = p.projectNo || '';
+      document.getElementById('inpAwdProjectName').value = p.projectName || p.description || '';
+      document.getElementById('inpAwdDate').value = p.awardedDate || todayFormatted();
+      openModal('modalAwarded');
+    }
+
+    function openIssueInvoiceModal(id) {
+      pendingInvProposalId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+      const seq = String((p.invoices || []).length + 1).padStart(2, '0');
+      document.getElementById('invModalProjTitle').textContent = `${p.projectNo} — ${p.projectName || p.description}`;
+      document.getElementById('inpInvNo').value = `IN${p.projectNo}-${seq}`;
+      document.getElementById('inpInvDate').value = todayFormatted();
+      document.getElementById('inpInvSignatory').value = p.signatory || 'lawrence';
+      setInvModalPct(p, 50);
+      openModal('modalIssueInvoice');
+    }
+
+    function setInvModalPct(p, pct) {
+      const cs = contractSumOf(p);
+      const amt = +(cs * (parseFloat(pct) || 0) / 100).toFixed(2);
+      document.getElementById('inpInvPct').value = pct;
+      document.getElementById('inpInvAmt').value = amt;
+      document.getElementById('inpInvDesc').value = `${pct}% Payment for ${p.projectName || p.description}`;
+      updateInvModalSummary(p, amt);
+      document.querySelectorAll('.inv-pct-btn').forEach(b => {
+        const active = String(b.dataset.pct) === String(pct);
+        b.className = active
+          ? 'inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-900 bg-slate-900 text-white cursor-pointer'
+          : 'inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer';
+      });
+    }
+
+    function updateInvModalSummary(p, thisAmt) {
+      const cs = contractSumOf(p);
+      const paidList = (p.invoices || []).filter(i => i.paid);
+      const paidTotal = paidList.reduce((s, i) => s + (parseFloat(i.receivedAmount ?? i.amount) || 0), 0);
+      const rem = Math.max(0, cs - paidTotal - (parseFloat(thisAmt) || 0));
+
+      document.getElementById('invSumContract').textContent = `HK$ ${fmtMoney(cs)}`;
+      document.getElementById('invSumPrevPaid').textContent = paidList.length
+        ? paidList.map(i => `${i.invoiceNo} (${i.receivedDate || 'Paid'}) — HK$ ${fmtMoney(i.receivedAmount ?? i.amount)}`).join(' | ')
+        : 'None';
+      document.getElementById('invSumThis').textContent = `HK$ ${fmtMoney(thisAmt)}`;
+      document.getElementById('invSumRemaining').textContent = `HK$ ${fmtMoney(rem)}`;
+    }
+
+    function openPaymentModal(pid, idx) {
+      const p = db.proposals.find(x => x.id === pid);
+      if (!p || !p.invoices[idx]) return;
+      const inv = p.invoices[idx];
+      pendingPayRef = { pid, idx };
+      document.getElementById('payInvNoLabel').textContent = `${inv.invoiceNo} (HK$ ${fmtMoney(inv.amount)})`;
+      document.getElementById('inpPayDate').value = inv.receivedDate || todayFormatted();
+      document.getElementById('inpPayAmount').value = inv.receivedAmount ?? inv.amount;
+      openModal('modalPayment');
+    }
+
+    function promptDelete(type, pid, idx) {
+      pendingDeleteRef = { type, pid, idx };
+      let msg = '';
+      if (type === 'proposal') {
+        const p = db.proposals.find(x => x.id === pid);
+        msg = `Delete Fee Proposal ${p?.proposalNo || ''} and all its invoices? This cannot be undone.`;
+      } else if (type === 'invoice') {
+        const p = db.proposals.find(x => x.id === pid);
+        msg = `Delete Invoice ${p?.invoices[idx]?.invoiceNo || ''}?`;
+      } else if (type === 'client') {
+        msg = `Delete client "${db.clients[idx]?.to || ''}" from directory?`;
+      }
+      document.getElementById('deleteModalMsg').textContent = msg;
+      openModal('modalDelete');
+    }
+
+    /* ---------- PURE ENGLISH A4 PREVIEW ---------- */
+    function renderA4Preview() {
+      const p = db.proposals.find(x => x.id === activeProposalId) || db.proposals[0];
+      if (!p) return;
+      activeProposalId = p.id;
+
+      const inv = previewMode === 'invoice'
+        ? (p.invoices || []).find(x => x.invoiceNo === activeInvoiceNo)
+        : null;
+
+      const sigKey = inv?.signatory || p.signatory || 'lawrence';
+      document.getElementById('pvSignatoryQuick').value = sigKey;
+      applyAssets(sigKey);
+
+      const tbody = document.getElementById('a4TableBody');
+      tbody.innerHTML = '';
+
+      if (inv) {
+        const cs = contractSumOf(p);
+        const priorPaid = (p.invoices || []).filter(i => i.paid && i.invoiceNo !== inv.invoiceNo);
+        const priorPaidSum = priorPaid.reduce((s, i) => s + (parseFloat(i.receivedAmount ?? i.amount) || 0), 0);
+        const rem = Math.max(0, cs - priorPaidSum - (parseFloat(inv.amount) || 0));
+
+        document.getElementById('pvToolbarBadge').textContent = 'INVOICE';
+        document.getElementById('pvToolbarDocNo').textContent = inv.invoiceNo;
+        document.getElementById('a4Title').textContent = 'INVOICE';
+        document.getElementById('a4NoLabel').textContent = 'Invoice No.:';
+        document.getElementById('a4NoValue').textContent = inv.invoiceNo;
+        document.getElementById('a4Date').textContent = inv.date;
+        document.getElementById('a4To').textContent = p.clientTo;
+        document.getElementById('a4Attn').textContent = p.clientAttn;
+        document.getElementById('a4ProjectNo').textContent = p.projectNo;
+        document.getElementById('a4RefProposalNo').textContent = p.proposalNo;
+        document.getElementById('a4InvMetaRows').classList.remove('hidden');
+        document.getElementById('a4DescLabel').textContent = 'Project / Desc.:';
+        document.getElementById('a4Description').textContent = p.projectName || p.description;
+        document.getElementById('a4TableSectionLabel').textContent = 'Fee Breakdown:';
+        document.getElementById('a4Col2Header').textContent = 'Description';
+
+        document.getElementById('a4PaymentTermsBlock').classList.add('hidden');
+        document.getElementById('a4ValidityBlock').classList.add('hidden');
+        document.getElementById('a4DisclaimerBlock').classList.add('hidden');
+        document.getElementById('a4ClientSigBlock').classList.add('hidden');
+        document.getElementById('a4InvTopContractSum').classList.remove('hidden');
+        document.getElementById('a4InvoiceSummaryBlock').classList.remove('hidden');
+
+        document.getElementById('a4InvContractSum').textContent = `HK$ ${fmtMoney(cs)}`;
+        const prevWrap = document.getElementById('a4InvPrevPaymentsWrap');
+        if (priorPaid.length) {
+          prevWrap.classList.remove('hidden');
+          document.getElementById('a4InvPrevPayments').textContent = priorPaid
+            .map(i => `${i.invoiceNo} (Received ${i.receivedDate || 'Paid'}): HK$ ${fmtMoney(i.receivedAmount ?? i.amount)}`)
+            .join('; ');
+        } else {
+          prevWrap.classList.add('hidden');
+          document.getElementById('a4InvPrevPayments').textContent = 'None';
+        }
+        document.getElementById('a4InvRemaining').textContent = `HK$ ${fmtMoney(rem)}`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'align-top';
+        tr.innerHTML = `
+          <td class="py-3 px-2 text-center font-bold border-r border-black">1</td>
+          <td class="py-3 px-2.5 preserve-lines border-r border-black"></td>
+          <td class="py-3 px-2.5 text-right font-bold whitespace-nowrap">${fmtMoney(inv.amount)}</td>`;
+        tr.children[1].textContent = `${inv.description}\n(Ref. Proposal: ${p.proposalNo} / Project No.: ${p.projectNo})`;
+        tbody.appendChild(tr);
+
+        document.getElementById('a4TableTotalLabel').textContent = 'Amount Due (This Invoice):';
+        document.getElementById('a4TableTotalValue').textContent = `HK$ ${fmtMoney(inv.amount)}`;
+      } else {
+        previewMode = 'proposal';
+        const cs = contractSumOf(p);
+        document.getElementById('pvToolbarBadge').textContent = 'FEE PROPOSAL';
+        document.getElementById('pvToolbarDocNo').textContent = p.proposalNo;
+        document.getElementById('a4Title').textContent = 'FEE PROPOSAL';
+        document.getElementById('a4NoLabel').textContent = 'No.:';
+        document.getElementById('a4NoValue').textContent = p.proposalNo;
+        document.getElementById('a4Date').textContent = p.date;
+        document.getElementById('a4To').textContent = p.clientTo;
+        document.getElementById('a4Attn').textContent = p.clientAttn;
+        document.getElementById('a4InvMetaRows').classList.add('hidden');
+        document.getElementById('a4DescLabel').textContent = 'Description:';
+        document.getElementById('a4Description').textContent = p.description;
+        document.getElementById('a4TableSectionLabel').textContent = 'Service Fee & Payment:';
+        document.getElementById('a4Col2Header').textContent = 'Scopes of services & Exclusions';
+
+        document.getElementById('a4PaymentTermsBlock').classList.remove('hidden');
+        document.getElementById('a4ValidityBlock').classList.remove('hidden');
+        document.getElementById('a4DisclaimerBlock').classList.remove('hidden');
+        document.getElementById('a4ClientSigBlock').classList.remove('hidden');
+        document.getElementById('a4InvTopContractSum').classList.add('hidden');
+        document.getElementById('a4InvoiceSummaryBlock').classList.add('hidden');
+        document.getElementById('a4PaymentTermsText').textContent = p.paymentTerms || DEFAULT_PAYMENT_TERMS;
+
+        (p.items || []).forEach((it, idx) => {
+          const tr = document.createElement('tr');
+          tr.className = 'align-top border-b border-black';
+          tr.innerHTML = `
+            <td class="py-2.5 px-2 text-center font-bold border-r border-black">${idx + 1}</td>
+            <td class="py-2.5 px-2.5 preserve-lines border-r border-black text-[8.4pt] leading-snug"></td>
+            <td class="py-2.5 px-2.5 text-right font-bold whitespace-nowrap">${fmtMoney(it.amount)}</td>`;
+          tr.children[1].textContent = it.description || '';
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('a4TableTotalLabel').textContent = 'Total Amount:';
+        document.getElementById('a4TableTotalValue').textContent = `HK$ ${fmtMoney(cs)}`;
       }
     }
-    async function deleteProposal(id) {
-      if (!confirm('Delete this proposal and its invoices?')) return;
-      const { error } = await db.from('proposals').delete().eq('id', id);
-      if (error) return alert(error.message);
-      await syncAll();
+
+    /* ---------- COMPACT HD PDF EXPORT ---------- */
+    async function waitForImages(container) {
+      const imgs = Array.from(container.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => {
+        if (!img.src || img.classList.contains('hidden')) return Promise.resolve();
+        if (img.complete) {
+          return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+        }
+        return new Promise(resolve => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        });
+      }));
     }
 
-    function openAward(id) {
-      const p = state.proposals.find(x => x.id === id);
-      if (!p) return;
-      document.getElementById('aw_id').value = id;
-      document.getElementById('aw_proj_no').value = p.project_no || `P${String(new Date().getFullYear()).slice(-2)}001`;
-      document.getElementById('aw_proj_name').value = p.project_name || '';
-      document.getElementById('awardModal').style.display = 'flex';
-    }
-    async function confirmAward() {
-      const id = document.getElementById('aw_id').value;
-      const project_no = document.getElementById('aw_proj_no').value.trim();
-      const project_name = document.getElementById('aw_proj_name').value.trim();
-      const { error } = await db.from('proposals').update({
-        status: 'Awarded', project_no, project_name, updated_at: new Date().toISOString()
-      }).eq('id', id);
-      if (error) return alert(error.message);
-      closeModal('awardModal');
-      await syncAll();
+    async function exportHdPdf() {
+      const overlay = document.getElementById('pdfOverlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+
+      const docLabel = (document.getElementById('pvToolbarDocNo').textContent || 'EML_Document').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filename = `${docLabel}.pdf`;
+
+      const holder = document.createElement('div');
+      holder.style.position = 'fixed';
+      holder.style.left = '0';
+      holder.style.top = '0';
+      holder.style.width = '794px';
+      holder.style.boxSizing = 'border-box';
+      holder.style.background = '#ffffff';
+      holder.style.zIndex = '-9999';
+
+      const clone = document.getElementById('a4Sheet').cloneNode(true);
+      clone.style.width = '794px';
+      clone.style.minHeight = '1122px';
+      clone.style.margin = '0';
+      clone.style.boxShadow = 'none';
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+
+      try {
+        await waitForImages(clone);
+        await html2pdf().set({
+          margin: [0, 0, 0, 0],
+          filename,
+          image: { type: 'jpeg', quality: 0.82 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            x: 0,
+            y: 0,
+            windowWidth: 794
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        }).from(clone).save();
+        toast(`Downloaded ${filename}`);
+      } catch (err) {
+        console.error(err);
+        toast('PDF export failed — try Vector Crisp PDF');
+      } finally {
+        if (holder.parentNode) holder.parentNode.removeChild(holder);
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+      }
     }
 
-    function openIssueInvoice(proposalId) {
-      const p = state.proposals.find(x => x.id === proposalId);
-      if (!p) return;
-      const existing = state.invoices.filter(i => i.proposal_id === proposalId);
-      const nextIdx = String(existing.length + 1).padStart(2, '0');
-      const yr = String(new Date().getFullYear()).slice(-2);
-      const base = p.project_no ? p.project_no.replace(/^P/i, 'IN') : `IN${yr}001`;
-      document.getElementById('im_proposal_id').value = proposalId;
-      document.getElementById('im_inv_no').value = `${base}-${nextIdx}`;
-      document.getElementById('im_pct').value = '50';
-      document.getElementById('invModal').style.display = 'flex';
-    }
-    async function confirmIssueInvoice() {
-      const proposal_id = document.getElementById('im_proposal_id').value;
-      const p = state.proposals.find(x => x.id === proposal_id);
-      const invoice_no = document.getElementById('im_inv_no').value.trim();
-      const percentage = parseFloat(document.getElementById('im_pct').value) || 0;
-      const amount = Number(((Number(p.amount) || 0) * percentage / 100).toFixed(2));
-      const { error } = await db.from('invoices').insert({ proposal_id, invoice_no, percentage, amount });
-      if (error) return alert(error.message);
-      closeModal('invModal');
-      await syncAll();
-    }
-    function openMarkPaid(id) {
-      document.getElementById('pm_id').value = id;
-      document.getElementById('pm_date').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('paidModal').style.display = 'flex';
-    }
-    async function confirmMarkPaid() {
-      const id = document.getElementById('pm_id').value;
-      const paid_date = document.getElementById('pm_date').value;
-      const { error } = await db.from('invoices').update({ is_paid: true, paid_date }).eq('id', id);
-      if (error) return alert(error.message);
-      closeModal('paidModal');
-      await syncAll();
-    }
-    async function deleteInvoice(id) {
-      if (!confirm('Delete this invoice?')) return;
-      const { error } = await db.from('invoices').delete().eq('id', id);
-      if (error) return alert(error.message);
-      await syncAll();
-    }
+    /* ---------- INIT & EVENTS ---------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
 
-    async function saveClient() {
-      const name = document.getElementById('c_name').value.trim();
-      const attn = document.getElementById('c_attn').value.trim();
-      if (!name) return alert('Client name required.');
-      const { error } = await db.from('clients').upsert({ name, attn }, { onConflict: 'name' });
-      if (error) return alert(error.message);
-      document.getElementById('c_name').value = '';
-      document.getElementById('c_attn').value = '';
-      await syncAll();
-    }
-    async function deleteClient(id) {
-      if (!confirm('Delete this client?')) return;
-      const { error } = await db.from('clients').delete().eq('id', id);
-      if (error) return alert(error.message);
-      await syncAll();
-    }
+      document.getElementById('btnSyncNow').onclick = syncToCloud;
+      document.getElementById('btnTopNewProposal').onclick = createNewProposal;
+      document.getElementById('btnBannerCreateNext').onclick = createNewProposal;
+      document.getElementById('summarySearch').oninput = renderSummary;
+      document.getElementById('summaryStatusFilter').onchange = renderSummary;
 
-    function previewProposal(id) {
-      const p = state.proposals.find(x => x.id === id);
-      if (!p) return;
-      currentDocName = p.fp_no || 'EML_Fee_Proposal';
-      const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-      document.getElementById('docSheet').innerHTML = `
-        <div class="doc-header">
-          <div>
-            <div style="font-size:16px;font-weight:700;">EML Contracting Limited</div>
-            <div style="font-size:11px;">Hong Kong</div>
-          </div>
-          <div class="doc-title">FEE PROPOSAL</div>
-        </div>
-        <table class="doc-meta">
-          <tr><td style="width:120px;"><strong>To:</strong></td><td>${escapeHtml(p.client_name)}</td><td style="width:110px;"><strong>Ref No.:</strong></td><td style="width:120px;">${escapeHtml(p.fp_no)}</td></tr>
-          <tr><td><strong>Attn:</strong></td><td>${escapeHtml(p.attn || '-')}</td><td><strong>Date:</strong></td><td>${today}</td></tr>
-          ${p.project_name ? `<tr><td><strong>Project:</strong></td><td colspan="3">${escapeHtml(p.project_name)}</td></tr>` : ''}
-        </table>
-        <table class="doc-table">
-          <thead><tr><th style="width:50px;">Item</th><th>Description</th><th class="num" style="width:140px;">Amount (HKD)</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td style="white-space:pre-line;">${escapeHtml(p.description || 'Professional services as discussed.')}</td><td class="num">${money(p.amount)}</td></tr>
-          </tbody>
-        </table>
-        <div class="doc-total">Total Fee Proposal Amount: &nbsp;&nbsp; HKD ${money(p.amount)}</div>
-        <div class="sig-row">
-          <div class="sig-box">For and on behalf of<br><strong>EML Contracting Limited</strong><br><br>${escapeHtml(p.signatory || 'Lawrence Liu')}</div>
-          <div class="sig-box">Accepted by<br><strong>${escapeHtml(p.client_name)}</strong><br><br>Authorized Signature & Chop</div>
-        </div>`;
-      document.getElementById('previewWrap').style.display = 'block';
-      document.getElementById('previewWrap').scrollIntoView({ behavior: 'smooth' });
-    }
+      document.getElementById('edClientSelect').onchange = (e) => {
+        const c = db.clients[e.target.value];
+        if (c) {
+          document.getElementById('edClientTo').value = c.to;
+          document.getElementById('edClientAttn').value = c.attn || '';
+          syncEditor(false);
+          toast('Client loaded');
+        }
+      };
 
-    function previewInvoice(id) {
-      const inv = state.invoices.find(x => x.id === id);
-      if (!inv) return;
-      const p = state.proposals.find(x => x.id === inv.proposal_id) || {};
-      const allInv = state.invoices.filter(x => x.proposal_id === inv.proposal_id);
-      const billedTotal = allInv.reduce((s, x) => s + Number(x.amount || 0), 0);
-      const remaining = Math.max(0, Number(p.amount || 0) - billedTotal);
-      currentDocName = inv.invoice_no || 'EML_Invoice';
-      const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-      document.getElementById('docSheet').innerHTML = `
-        <div class="doc-header">
-          <div>
-            <div style="font-size:16px;font-weight:700;">EML Contracting Limited</div>
-            <div style="font-size:11px;">Hong Kong</div>
-          </div>
-          <div class="doc-title">INVOICE</div>
-        </div>
-        <table class="doc-meta">
-          <tr><td style="width:120px;"><strong>To:</strong></td><td>${escapeHtml(p.client_name || '-')}</td><td style="width:110px;"><strong>Invoice No.:</strong></td><td style="width:120px;">${escapeHtml(inv.invoice_no)}</td></tr>
-          <tr><td><strong>Attn:</strong></td><td>${escapeHtml(p.attn || '-')}</td><td><strong>Date:</strong></td><td>${today}</td></tr>
-          <tr><td><strong>Project:</strong></td><td>${escapeHtml(p.project_name || '-')}</td><td><strong>Project No.:</strong></td><td>${escapeHtml(p.project_no || '-')}</td></tr>
-          <tr><td><strong>Contract Sum:</strong></td><td colspan="3"><strong>HKD ${money(p.amount || 0)}</strong></td></tr>
-        </table>
-        <table class="doc-table">
-          <thead><tr><th style="width:50px;">Item</th><th>Description</th><th class="num" style="width:80px;">%</th><th class="num" style="width:140px;">Amount (HKD)</th></tr></thead>
-          <tbody>
-            <tr>
-              <td>1</td>
-              <td>Progress billing under Proposal ${escapeHtml(p.fp_no || '')}<br><span style="color:#444;">${escapeHtml(p.description || '')}</span></td>
-              <td class="num">${Number(inv.percentage || 0)}%</td>
-              <td class="num">${money(inv.amount)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="doc-total">Total Amount Due: &nbsp;&nbsp; HKD ${money(inv.amount)}</div>
-        <div style="margin-top:24px;border-top:1px solid #000;padding-top:8px;display:flex;justify-content:space-between;">
-          <span>Remaining payment after this invoice:</span>
-          <strong>HKD ${money(remaining)}</strong>
-        </div>
-        <div class="sig-row">
-          <div class="sig-box">For and on behalf of<br><strong>EML Contracting Limited</strong><br><br>${escapeHtml(p.signatory || 'Lawrence Liu')}</div>
-        </div>`;
-      document.getElementById('previewWrap').style.display = 'block';
-      document.getElementById('previewWrap').scrollIntoView({ behavior: 'smooth' });
-    }
+      ['edProposalNo','edDate','edClientTo','edClientAttn','edStatus','edSignatory','edDescription','edPaymentTerms'].forEach(id => {
+        const el = document.getElementById(id);
+        el.oninput = () => syncEditor(false);
+        el.onchange = () => syncEditor(false);
+      });
 
-    function closePreview() { document.getElementById('previewWrap').style.display = 'none'; }
-    function downloadMobilePDF() {
-      const el = document.getElementById('docSheet');
-      html2pdf().set({
-        margin: 8,
-        filename: currentDocName + '.pdf',
-        image: { type: 'jpeg', quality: 0.82 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el).save();
-    }
+      document.getElementById('btnAddFeeItem').onclick = () => {
+        const p = db.proposals.find(x => x.id === activeProposalId);
+        if (p) { p.items.push({ description: '', amount: 0 }); saveDB(); renderEditorItems(p); }
+      };
+      document.getElementById('btnEditorSave').onclick = () => { syncEditor(true); toast('Proposal & client saved'); };
+      document.getElementById('btnEditorPreview').onclick = () => { syncEditor(true); previewMode = 'proposal'; activeInvoiceNo = null; switchTab('preview'); };
 
-    syncAll();
+      document.getElementById('pvSignatoryQuick').onchange = (e) => {
+        const p = db.proposals.find(x => x.id === activeProposalId);
+        if (previewMode === 'invoice' && p) {
+          const inv = (p.invoices || []).find(i => i.invoiceNo === activeInvoiceNo);
+          if (inv) inv.signatory = e.target.value;
+        } else if (p) {
+          p.signatory = e.target.value;
+        }
+        saveDB(); applyAssets(e.target.value);
+      };
+      document.getElementById('btnDownloadHdPdf').onclick = exportHdPdf;
+      document.getElementById('btnPrintVector').onclick = () => window.print();
+
+      // Awarded Modal Save
+      document.getElementById('btnSaveAwarded').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingAwardId);
+        const projNo = document.getElementById('inpAwdProjectNo').value.trim();
+        if (!p || !projNo) { toast('Please enter Project Number'); return; }
+        p.status = 'Awarded';
+        p.projectNo = projNo;
+        p.projectName = document.getElementById('inpAwdProjectName').value.trim();
+        p.awardedDate = document.getElementById('inpAwdDate').value.trim() || todayFormatted();
+        saveDB(); closeModal('modalAwarded'); renderSummary(); toast(`Marked Awarded (${projNo})`);
+      };
+
+      // Issue Invoice Modal
+      document.querySelectorAll('.inv-pct-btn').forEach(b => b.onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (p) setInvModalPct(p, b.dataset.pct);
+      });
+      document.getElementById('inpInvPct').oninput = (e) => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const amt = +(contractSumOf(p) * (parseFloat(e.target.value) || 0) / 100).toFixed(2);
+        document.getElementById('inpInvAmt').value = amt;
+        updateInvModalSummary(p, amt);
+      };
+      document.getElementById('inpInvAmt').oninput = (e) => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const cs = contractSumOf(p);
+        const amt = parseFloat(e.target.value) || 0;
+        if (cs > 0) document.getElementById('inpInvPct').value = +((amt / cs) * 100).toFixed(2);
+        updateInvModalSummary(p, amt);
+      };
+      document.getElementById('btnSaveAndPreviewInv').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const inv = {
+          invoiceNo: document.getElementById('inpInvNo').value.trim(),
+          date: document.getElementById('inpInvDate').value.trim(),
+          percentage: parseFloat(document.getElementById('inpInvPct').value) || 0,
+          amount: parseFloat(document.getElementById('inpInvAmt').value) || 0,
+          description: document.getElementById('inpInvDesc').value.trim(),
+          signatory: document.getElementById('inpInvSignatory').value,
+          paid: false,
+          receivedDate: '',
+          receivedAmount: 0
+        };
+        if (!p.invoices) p.invoices = [];
+        p.invoices.push(inv);
+        saveDB();
+        activeProposalId = p.id; activeInvoiceNo = inv.invoiceNo; previewMode = 'invoice';
+        closeModal('modalIssueInvoice'); switchTab('preview'); toast(`Issued ${inv.invoiceNo}`);
+      };
+
+      // Payment Modal
+      document.getElementById('btnSavePaid').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingPayRef?.pid);
+        const inv = p?.invoices[pendingPayRef?.idx];
+        if (!inv) return;
+        inv.paid = true;
+        inv.receivedDate = document.getElementById('inpPayDate').value.trim() || todayFormatted();
+        inv.receivedAmount = parseFloat(document.getElementById('inpPayAmount').value) || parseFloat(inv.amount) || 0;
+        saveDB(); closeModal('modalPayment'); renderSummary(); toast(`${inv.invoiceNo} marked Paid`);
+      };
+      document.getElementById('btnMarkUnpaid').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingPayRef?.pid);
+        const inv = p?.invoices[pendingPayRef?.idx];
+        if (!inv) return;
+        inv.paid = false; inv.receivedDate = ''; inv.receivedAmount = 0;
+        saveDB(); closeModal('modalPayment'); renderSummary(); toast(`${inv.invoiceNo} marked Unpaid`);
+      };
+
+      // Client Modal & Clean Junk Entries
+      document.getElementById('btnCleanJunkClients').onclick = () => {
+        const before = db.clients.length;
+        const valid = [];
+        const seen = new Set();
+        db.clients.forEach(c => {
+          const name = (c.to || '').trim();
+          const attn = (c.attn || '').trim();
+          if (name.length < 3) return;
+          const isPrefixOfAnother = !attn && db.clients.some(other => {
+            const oName = (other.to || '').trim();
+            return oName.length > name.length && oName.toLowerCase().startsWith(name.toLowerCase());
+          });
+          if (isPrefixOfAnother) return;
+          const key = name.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            valid.push({ to: name, attn });
+          }
+        });
+        db.clients = valid;
+        saveDB();
+        renderClients();
+        toast(`Removed ${before - valid.length} junk entries`);
+      };
+      document.getElementById('btnAddNewClient').onclick = () => {
+        pendingClientEditIdx = null;
+        document.getElementById('modalClientTitle').textContent = 'Add Client';
+        document.getElementById('inpClientModalTo').value = '';
+        document.getElementById('inpClientModalAttn').value = '';
+        openModal('modalClient');
+      };
+      document.getElementById('btnSaveClientModal').onclick = () => {
+        const to = document.getElementById('inpClientModalTo').value.trim();
+        const attn = document.getElementById('inpClientModalAttn').value.trim();
+        if (!to) { toast('Company Name required'); return; }
+        if (pendingClientEditIdx !== null) db.clients[pendingClientEditIdx] = { to, attn };
+        else db.clients.push({ to, attn });
+        saveDB(); closeModal('modalClient'); renderClients(); toast('Client saved');
+      };
+
+      // Delete Confirmation
+      document.getElementById('btnConfirmDelete').onclick = () => {
+        const ref = pendingDeleteRef;
+        if (!ref) return;
+        if (ref.type === 'proposal') {
+          db.proposals = db.proposals.filter(x => x.id !== ref.pid);
+          if (activeProposalId === ref.pid) { activeProposalId = db.proposals[0]?.id || null; previewMode = 'proposal'; activeInvoiceNo = null; }
+          toast('Proposal deleted'); renderSummary();
+        } else if (ref.type === 'invoice') {
+          const p = db.proposals.find(x => x.id === ref.pid);
+          if (p && p.invoices[ref.idx]) { p.invoices.splice(ref.idx, 1); toast('Invoice deleted'); renderSummary(); }
+        } else if (ref.type === 'client') {
+          db.clients.splice(ref.idx, 1); toast('Client deleted'); renderClients();
+        }
+        saveDB(); pendingDeleteRef = null; closeModal('modalDelete');
+      };
+
+      // Brand Asset Uploads (Optional Override)
+      const bindUpload = (inpId, key, rstId) => {
+        document.getElementById(inpId).onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => { db.assets[key] = ev.target.result; saveDB(); renderSettings(); applyAssets(document.getElementById('pvSignatoryQuick').value); toast('Asset updated'); };
+          r.readAsDataURL(f);
+        };
+        document.getElementById(rstId).onclick = () => {
+          db.assets[key] = ''; document.getElementById(inpId).value = ''; saveDB(); renderSettings(); applyAssets(document.getElementById('pvSignatoryQuick').value); toast('Reset to embedded default');
+        };
+      };
+      bindUpload('inpSetLogo', 'logo', 'btnResetLogo');
+      bindUpload('inpSetChop', 'chop', 'btnResetChop');
+      bindUpload('inpSetSigLaw', 'sigLawrence', 'btnResetSigLaw');
+      bindUpload('inpSetSigPho', 'sigPhoebe', 'btnResetSigPho');
+
+      // JSON Backup / Restore
+      document.getElementById('btnExportJson').onclick = () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `EML_Manager_Backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click(); URL.revokeObjectURL(url);
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveSyncState({ isDirty: false, lastSyncedAt: `Backup ${now}`, pendingChanges: 0 });
+        toast('Backup exported');
+      };
+      document.getElementById('inpImportJson').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.proposals)) {
+              db = parsed;
+              if (!db.assets) db.assets = { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' };
+              if (!Array.isArray(db.clients)) db.clients = [];
+              saveDB(false); applyAssets('lawrence'); renderSettings(); renderSummary(); toast('Backup restored');
+            } else { toast('Invalid backup JSON'); }
+          } catch { toast('Failed to parse JSON'); }
+        };
+        r.readAsText(f);
+      };
+
+      applyAssets('lawrence');
+      renderSyncBar();
+      renderSummary();
+    });
   </script>
 </body>
 </html>
