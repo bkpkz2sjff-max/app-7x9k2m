@@ -475,11 +475,9 @@
     }
 
     function renderAll() {
-      // Datalist
       document.getElementById('clientList').innerHTML = state.clients
         .map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
 
-      // Proposals
       document.getElementById('proposalRows').innerHTML = state.proposals.map(p => {
         const badge = p.status === 'Awarded'
           ? `<span class="badge badge-awarded">Awarded</span>${p.project_no ? `<div style="font-size:11px;color:#555;">${escapeHtml(p.project_no)}</div>` : ''}`
@@ -502,7 +500,6 @@
           </tr>`;
       }).join('') || '<tr><td colspan="6" style="text-align:center;color:#777;">No proposals yet.</td></tr>';
 
-      // Invoices
       document.getElementById('invoiceRows').innerHTML = state.invoices.map(inv => {
         const p = state.proposals.find(x => x.id === inv.proposal_id) || {};
         const badge = inv.is_paid
@@ -524,7 +521,6 @@
           </tr>`;
       }).join('') || '<tr><td colspan="7" style="text-align:center;color:#777;">No invoices yet.</td></tr>';
 
-      // Clients
       document.getElementById('clientRows').innerHTML = state.clients.map(c => `
         <tr>
           <td><strong>${escapeHtml(c.name)}</strong></td>
@@ -537,7 +533,6 @@
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
 
-    // PROPOSAL CRUD
     function resetProposalForm() {
       document.getElementById('p_id').value = '';
       document.getElementById('p_fp_no').value = nextFPNo();
@@ -596,7 +591,6 @@
       await syncAll();
     }
 
-    // AWARD
     function openAward(id) {
       const p = state.proposals.find(x => x.id === id);
       if (!p) return;
@@ -617,7 +611,6 @@
       await syncAll();
     }
 
-    // INVOICES
     function openIssueInvoice(proposalId) {
       const p = state.proposals.find(x => x.id === proposalId);
       if (!p) return;
@@ -661,7 +654,6 @@
       await syncAll();
     }
 
-    // CLIENTS
     async function saveClient() {
       const name = document.getElementById('c_name').value.trim();
       const attn = document.getElementById('c_attn').value.trim();
@@ -679,7 +671,6 @@
       await syncAll();
     }
 
-    // PDF PREVIEWS (Strict Black & White Borderless A4, Pure English)
     function previewProposal(id) {
       const p = state.proposals.find(x => x.id === id);
       if (!p) return;
