@@ -13,10 +13,10 @@
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22EML%20Proposal%20%26%20Invoice%20Manager%22%2C%22short_name%22%3A%22EML%20Manager%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
 
-  <!-- Tailwind CSS, Google Fonts Inter, html2pdf.js, Supabase JS -->
+  <!-- Supabase JS SDK, Tailwind CSS, Google Fonts Inter, html2pdf.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -593,4 +593,1459 @@
             <span id="a4InvPrevPayments">None</span>
           </div>
           <div class="text-[9pt] font-bold">
-            Remaining payment after this invoice: <span id="a4Inv
+            Remaining payment after this invoice: <span id="a4InvRemaining">HK$ 0.00</span>.
+          </div>
+        </div>
+
+        <!-- Fixed Bank / Cheque / TT Instructions -->
+        <div class="text-[8.6pt] space-y-1 mb-3 keep-together">
+          <div class="leading-snug">Please prepare the crossed cheque payable to "EML CONTRACTING LIMITED" or by telegraphic transfer to:-</div>
+          <div class="grid grid-cols-12 gap-x-1 mt-1 pl-4 text-[8.6pt] leading-snug">
+            <div class="col-span-3 font-bold">Account Name :</div>
+            <div class="col-span-9 font-bold">EML CONTRACTING LIMITED</div>
+            <div class="col-span-3 font-bold">Account No. :</div>
+            <div class="col-span-9 font-bold">769-364944-883</div>
+            <div class="col-span-3 font-bold">Bank Name :</div>
+            <div class="col-span-9 font-bold">HANG SENG BANK</div>
+          </div>
+          <div class="preserve-lines mt-1.5 leading-snug">Please quote the invoice number as a reference when paying and email the remittance advice to info@eml-ltd.com
+The payment shall be settled within 14 calendar days upon present of invoice.</div>
+        </div>
+
+        <!-- Fee Proposal Only: Validity Period -->
+        <div id="a4ValidityBlock" class="text-[8.6pt] mb-2.5 keep-together">
+          <div class="font-bold underline mb-0.5">Validity Period:</div>
+          <div class="leading-snug">The terms and conditions proposed in this fee proposal will be valid for 30 calendar days from the date of this proposal</div>
+        </div>
+
+        <!-- Fee Proposal Only: Disclaimer -->
+        <div id="a4DisclaimerBlock" class="text-[7.4pt] leading-snug mb-5 keep-together">
+          <div class="font-bold underline mb-0.5">Disclaimer:</div>
+          <div class="preserve-lines text-justify">* Our services pertain to the works as described. the services exclude attendance to any works at other areas, unauthorized building works, building repairing/maintenance, site measurement, temporary works, design of waterproofing, shop/fabrication/erection drawings, building services, plumbing/drainage design, environmental, licensing, town planning/land/lease matters, etc.
+- Termination of this appointment shall be by reasonable notice from either party. On Termination, we shall be entitled to payment of the full fee for the particular Work Stage or Work under preparation. Should this agreement be terminated prior to the completion of the project, the Client shall be entitled to continue to use the relevant plans for this project PROVIDED ALWAYS that the fee payable On Termination of appointment after submission of plans shall be deemed to include the fee payable for the approval of the said plans.</div>
+        </div>
+
+        <!-- Dual Signature Block -->
+        <div class="grid grid-cols-2 gap-10 pt-2 text-[9pt] keep-together">
+          <!-- Left: EML Signature + Company Chop Overlay -->
+          <div class="flex flex-col justify-between min-h-[140px]">
+            <div class="font-bold uppercase">EML CONTRACTING LIMITED</div>
+            <div class="mt-2">
+              <div class="relative h-24 w-56 flex items-end">
+                <img id="a4SigImg" alt="Signature" class="max-h-16 max-w-[140px] object-contain relative z-10" />
+                <img id="a4ChopImg" alt="Company Chop" class="max-h-20 max-w-[84px] object-contain absolute left-20 bottom-0 z-0 opacity-90" />
+              </div>
+              <div class="border-b border-black w-56 mb-1"></div>
+              <div id="a4SigName" class="font-bold">Lawrence Liu</div>
+              <div id="a4SigTitle">Project Director</div>
+            </div>
+          </div>
+
+          <!-- Right: Client Confirmation (Fee Proposal only) -->
+          <div id="a4ClientSigBlock" class="flex flex-col justify-between min-h-[140px]">
+            <div>
+              <div class="font-bold">Confirmed and Acceptance</div>
+              <div class="text-[8.3pt]">with company chop</div>
+            </div>
+            <div class="mt-10 space-y-2.5">
+              <div class="border-b border-black w-full mb-1"></div>
+              <div class="flex items-end">
+                <span class="w-16 shrink-0 font-bold">Sign by:</span>
+                <span class="border-b border-black flex-1"></span>
+              </div>
+              <div class="flex items-end">
+                <span class="w-16 shrink-0 font-bold">Date:</span>
+                <span class="border-b border-black flex-1"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: Mark as Awarded -->
+  <div id="modalAwarded" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Mark as Awarded</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Proposal: <span id="awdFpNo" class="font-mono font-bold text-slate-900"></span></p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Project Number (e.g. 27001)</label>
+          <input type="text" id="inpAwdProjectNo" placeholder="27001" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Project Name</label>
+          <input type="text" id="inpAwdProjectName" placeholder="e.g. Chow Sang Sang Signboard" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Awarded Date</label>
+          <input type="text" id="inpAwdDate" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-close="modalAwarded" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveAwarded" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Confirm Awarded</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Issue Invoice -->
+  <div id="modalIssueInvoice" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Issue Invoice</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Project: <span id="invModalProjTitle" class="font-semibold text-slate-900"></span></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Invoice No.</label>
+          <input type="text" id="inpInvNo" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Invoice Date</label>
+          <input type="text" id="inpInvDate" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Quick Percentage (%)</label>
+        <div class="flex flex-wrap gap-1.5 mb-2.5">
+          <button type="button" data-pct="50" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-900 bg-slate-900 text-white cursor-pointer">50%</button>
+          <button type="button" data-pct="40" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">40%</button>
+          <button type="button" data-pct="30" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">30%</button>
+          <button type="button" data-pct="20" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">20%</button>
+          <button type="button" data-pct="10" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">10%</button>
+          <button type="button" data-pct="100" class="inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer">100%</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Custom %</label>
+            <input type="number" id="inpInvPct" step="0.01" min="0" max="100" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Amount (HK$)</label>
+            <input type="number" id="inpInvAmt" step="0.01" min="0" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Invoice Item Description</label>
+        <input type="text" id="inpInvDesc" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Signatory</label>
+        <select id="inpInvSignatory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+          <option value="lawrence">Lawrence Liu - Project Director</option>
+          <option value="phoebe">Phoebe Ip - Project Director</option>
+        </select>
+      </div>
+
+      <!-- Live Financial Summary inside Modal -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+        <div class="flex justify-between">
+          <span class="text-slate-600 font-medium">Contract Sum:</span>
+          <span id="invSumContract" class="font-mono font-bold">HK$ 0.00</span>
+        </div>
+        <div class="pt-1 border-t border-slate-200">
+          <div class="text-slate-600 font-medium mb-0.5">Previous Payments Received:</div>
+          <div id="invSumPrevPaid" class="text-[11px] text-slate-700 leading-snug">None</div>
+        </div>
+        <div class="flex justify-between pt-1 border-t border-slate-200">
+          <span class="text-slate-900 font-bold">This Invoice Amount:</span>
+          <span id="invSumThis" class="font-mono font-bold text-slate-900">HK$ 0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-700 font-bold">Remaining Payment after this Invoice:</span>
+          <span id="invSumRemaining" class="font-mono font-bold text-indigo-700">HK$ 0.00</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close="modalIssueInvoice" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveAndPreviewInv" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Issue &amp; Preview PDF →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Record Payment -->
+  <div id="modalPayment" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Record Payment</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Invoice: <span id="payInvNoLabel" class="font-mono font-bold text-slate-900"></span></p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Date Received</label>
+          <input type="text" id="inpPayDate" placeholder="e.g. 27-DEC-26" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Amount Received (HK$)</label>
+          <input type="number" id="inpPayAmount" step="0.01" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button type="button" id="btnMarkUnpaid" class="px-3 py-2 text-xs font-medium border border-amber-300 bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100 cursor-pointer">Mark Unpaid</button>
+        <div class="flex gap-2">
+          <button type="button" data-close="modalPayment" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="button" id="btnSavePaid" class="px-4 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 cursor-pointer">Mark Paid</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Client -->
+  <div id="modalClient" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <h3 id="modalClientTitle" class="text-base font-bold text-slate-900">Add Client</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Company Name (To:)</label>
+          <input type="text" id="inpClientModalTo" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Contact Person (Attn:)</label>
+          <input type="text" id="inpClientModalAttn" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-close="modalClient" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnSaveClientModal" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer">Save Client</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation -->
+  <div id="modalDelete" class="no-print fixed inset-0 bg-slate-950/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-bold text-red-700">Confirm Delete</h3>
+      <p id="deleteModalMsg" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close="modalDelete" class="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="button" id="btnConfirmDelete" class="px-4 py-2 text-xs font-semibold bg-red-700 text-white rounded-lg hover:bg-red-800 cursor-pointer">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'eml_manager_pwa_db_v1';
+    const SYNC_KEY = 'eml_manager_sync_state_v1';
+
+    /* Hardcoded Supabase Configuration */
+    const SUPABASE_URL = 'https://wsesvzgbqdymgeecrblf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_48xLTwloawAZeJKYQ0IeMw_e6pGAKEl';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* Hardcoded Embedded Brand Assets (always available even in incognito / cache cleared / GitHub Pages) */
+    const DEFAULT_ASSETS = {
+      logo: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+          <path d="M26 26V14H96L64 48" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 42L44 60L62 78" stroke="#7a7a7a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 94V106H96L64 72" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      ),
+      companyChop: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+          <defs>
+            <path id="topArc" d="M 28,80 A 52,52 0 1,1 132,80" />
+            <path id="botArc" d="M 134,80 A 54,54 0 1,1 26,80" />
+          </defs>
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#1e3a8a" stroke-width="4.5"/>
+          <circle cx="80" cy="80" r="46" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+          <text font-family="Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#1e3a8a" letter-spacing="1.2">
+            <textPath href="#topArc" startOffset="50%" text-anchor="middle">EML CONTRACTING</textPath>
+          </text>
+          <text font-family="Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#1e3a8a" letter-spacing="2.2">
+            <textPath href="#botArc" startOffset="50%" text-anchor="middle">LIMITED</textPath>
+          </text>
+          <text x="80" y="86" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#1e3a8a" text-anchor="middle">*</text>
+        </svg>`
+      ),
+      sigLawrence: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 90" fill="none">
+          <path d="M58 10 C70 10, 74 42, 68 68 C62 84, 34 86, 22 72 C12 58, 22 40, 44 48 C66 56, 78 78, 92 66 C98 60, 100 50, 108 62 C114 70, 122 68, 128 56 C132 50, 138 66, 148 68 C158 70, 166 54, 174 52 C180 52, 182 64, 188 64" stroke="#1e2a78" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M196 52 L204 42" stroke="#1e2a78" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>`
+      ),
+      sigPhoebe: "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 90" fill="none">
+          <path d="M18 32 C46 18, 86 14, 92 26 C96 36, 74 46, 56 46 C46 46, 62 36, 94 34 C128 32, 186 20, 200 26 C206 30, 198 44, 178 46 C140 50, 88 52, 54 54" stroke="#111827" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M58 22 L42 78" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>`
+      )
+    };
+
+    const DEFAULT_SCOPE_TEXT = `Scopes of services:
+- To provide AP, RSE & RMWC Service to prepare necessary documents for Minor works submission to Buildings Department
+
+Exclusions:
+- Any A&A or Minor Works Submission unless above-mentioned;
+- Any Government fee including fee for processing of plans, any charges as required by other Government Department and Utility companies
+- Any Consultancy Service for Licensing; Application, Building Services Engineer and/or other Professionals unless above-mentioned;
+- Any interior design and E&M design
+- Preparation of DMC Plan, Deed Poll Plan, and Assignment Plan;
+- Any construction cost and material testing;
+- Preparation of any tender documents;
+- Full Time T1 on site.`;
+
+    const DEFAULT_PAYMENT_TERMS = `- 50% deposit upon confirmation of this fee proposal or appointment
+- 50% upon submission of report`;
+
+    function todayFormatted() {
+      const d = new Date();
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      return `${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+    }
+
+    function fmtMoney(n) {
+      const num = parseFloat(n) || 0;
+      return num.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function contractSumOf(p) {
+      return (p?.items || []).reduce((s, it) => s + (parseFloat(it.amount) || 0), 0);
+    }
+
+    function seedDB() {
+      return {
+        clients: [
+          { to: 'Chung Kai Decoration Works Ltd.', attn: 'Mr. Alan' }
+        ],
+        assets: { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' },
+        proposals: [
+          {
+            id: 'fp_seed_1',
+            proposalNo: '2027-FP-01',
+            date: todayFormatted(),
+            clientTo: 'Chung Kai Decoration Works Ltd.',
+            clientAttn: 'Mr. Alan',
+            description: 'Class 2 Minor Works Submission for chow sang sang signboard',
+            status: 'Draft',
+            signatory: 'lawrence',
+            items: [{ description: DEFAULT_SCOPE_TEXT, amount: 50000 }],
+            paymentTerms: DEFAULT_PAYMENT_TERMS,
+            projectNo: '',
+            projectName: '',
+            awardedDate: '',
+            invoices: []
+          }
+        ]
+      };
+    }
+
+    let db = (() => {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.assets) parsed.assets = { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' };
+          if (!Array.isArray(parsed.clients)) parsed.clients = [];
+          if (!Array.isArray(parsed.proposals)) parsed.proposals = [];
+          return parsed;
+        }
+      } catch (e) { console.warn(e); }
+      return seedDB();
+    })();
+
+    /* ---------- CLOUD SYNC STATE (SUPABASE) ---------- */
+    function getSyncState() {
+      try {
+        return JSON.parse(localStorage.getItem(SYNC_KEY)) || { isDirty: false, lastSyncedAt: null, pendingChanges: 0 };
+      } catch {
+        return { isDirty: false, lastSyncedAt: null, pendingChanges: 0 };
+      }
+    }
+
+    function saveSyncState(s) {
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(s)); } catch (e) { console.warn(e); }
+      renderSyncBar();
+    }
+
+    function markUnsynced() {
+      const s = getSyncState();
+      s.isDirty = true;
+      s.pendingChanges = (s.pendingChanges || 0) + 1;
+      saveSyncState(s);
+    }
+
+    function renderSyncBar() {
+      const s = getSyncState();
+      const badge = document.getElementById('syncBadge');
+      const last = document.getElementById('lastSyncText');
+      if (!badge || !last) return;
+      if (s.isDirty) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.textContent = `● Unsynced (${s.pendingChanges})`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = '✓ Synced';
+      }
+      last.textContent = s.lastSyncedAt ? `Last sync: ${s.lastSyncedAt}` : 'Last sync: Ready';
+    }
+
+    async function syncFromCloud(silent = false) {
+      const badge = document.getElementById('syncBadge');
+      const btn = document.getElementById('btnSyncNow');
+      if (badge) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
+        badge.textContent = '● Syncing...';
+      }
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+
+      try {
+        const [cRes, pRes, iRes] = await Promise.all([
+          supabaseClient.from('clients').select('*'),
+          supabaseClient.from('proposals').select('*'),
+          supabaseClient.from('invoices').select('*')
+        ]);
+
+        if (cRes.error) throw cRes.error;
+        if (pRes.error) throw pRes.error;
+
+        const cloudClients = cRes.data || [];
+        const cloudProposals = pRes.data || [];
+        const cloudInvoices = (iRes && !iRes.error) ? (iRes.data || []) : [];
+
+        if (cloudProposals.length === 0 && db.proposals.length > 0) {
+          await syncToCloud(true);
+          return;
+        }
+
+        if (cloudClients.length > 0) {
+          db.clients = cloudClients.map(c => ({ to: c.name, attn: c.attn || '' }));
+        }
+
+        if (cloudProposals.length > 0) {
+          db.proposals = cloudProposals.map(p => {
+            const matchedInvoices = cloudInvoices
+              .filter(inv => inv.proposal_id === p.id)
+              .map(inv => ({
+                id: inv.id,
+                invoiceNo: inv.invoice_no || '',
+                date: inv.date || todayFormatted(),
+                percentage: parseFloat(inv.percentage) || 0,
+                amount: parseFloat(inv.amount) || 0,
+                description: inv.description || '',
+                signatory: inv.signatory || p.signatory || 'lawrence',
+                paid: !!inv.is_paid,
+                receivedDate: inv.paid_date || '',
+                receivedAmount: inv.is_paid ? (parseFloat(inv.amount) || 0) : 0
+              }));
+
+            return {
+              id: p.id || ('fp_' + Date.now() + Math.random()),
+              proposalNo: p.fp_no || '',
+              date: p.date || todayFormatted(),
+              clientTo: p.client_name || '',
+              clientAttn: p.attn || '',
+              description: p.description || '',
+              status: p.status || 'Draft',
+              signatory: p.signatory || 'lawrence',
+              items: [{ description: p.scope || p.description || DEFAULT_SCOPE_TEXT, amount: parseFloat(p.amount) || 0 }],
+              paymentTerms: p.payment_terms || DEFAULT_PAYMENT_TERMS,
+              projectNo: p.project_no || '',
+              projectName: p.project_name || '',
+              awardedDate: p.awarded_date || '',
+              invoices: matchedInvoices.length > 0 ? matchedInvoices : (Array.isArray(p.invoices) ? p.invoices : [])
+            };
+          });
+        }
+
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveSyncState({ isDirty: false, lastSyncedAt: now, pendingChanges: 0 });
+        renderSummary();
+        renderClients();
+        if (!silent) toast('Synced with Supabase cloud');
+      } catch (err) {
+        console.warn('Supabase pull error:', err);
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800';
+          badge.textContent = '● Offline / Error';
+        }
+        if (!silent) toast('Cloud sync error: ' + (err.message || 'Check connection'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Now';
+      }
+    }
+
+    async function syncToCloud(silent = false) {
+      const btn = document.getElementById('btnSyncNow');
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      try {
+        // 1. Upsert clients
+        for (const c of db.clients) {
+          if (!c.to) continue;
+          await supabaseClient.from('clients').upsert(
+            { name: c.to, attn: c.attn || '' },
+            { onConflict: 'name' }
+          );
+        }
+
+        // 2. Upsert proposals
+        for (const p of db.proposals) {
+          if (!p.proposalNo) continue;
+          const { data: pData, error: pErr } = await supabaseClient.from('proposals').upsert(
+            {
+              fp_no: p.proposalNo,
+              client_name: p.clientTo || '',
+              attn: p.clientAttn || '',
+              description: p.description || '',
+              amount: contractSumOf(p),
+              status: p.status || 'Draft',
+              project_no: p.projectNo || '',
+              project_name: p.projectName || '',
+              signatory: p.signatory || 'lawrence',
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'fp_no' }
+          ).select('id').single();
+
+          if (pErr) throw pErr;
+          const cloudPropId = pData?.id || p.id;
+          if (cloudPropId && Array.isArray(p.invoices)) {
+            for (const inv of p.invoices) {
+              if (!inv.invoiceNo) continue;
+              await supabaseClient.from('invoices').upsert(
+                {
+                  proposal_id: cloudPropId,
+                  invoice_no: inv.invoiceNo,
+                  percentage: parseFloat(inv.percentage) || 0,
+                  amount: parseFloat(inv.amount) || 0,
+                  is_paid: !!inv.paid,
+                  paid_date: inv.receivedDate || null
+                },
+                { onConflict: 'invoice_no' }
+              );
+            }
+          }
+        }
+
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveSyncState({ isDirty: false, lastSyncedAt: now, pendingChanges: 0 });
+        if (!silent) toast('Saved & synced to Supabase cloud');
+      } catch (err) {
+        console.warn('Supabase push error:', err);
+        const badge = document.getElementById('syncBadge');
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800';
+          badge.textContent = '● Offline / Error';
+        }
+        if (!silent) toast('Sync failed: ' + (err.message || 'Check connection'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Now';
+      }
+    }
+
+    function saveDB(markDirty = true) {
+      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { console.warn(e); }
+      if (markDirty) markUnsynced();
+    }
+
+    let activeProposalId = db.proposals[0]?.id || null;
+    let previewMode = 'proposal';
+    let activeInvoiceNo = null;
+    let pendingAwardId = null;
+    let pendingInvProposalId = null;
+    let pendingPayRef = null;
+    let pendingClientEditIdx = null;
+    let pendingDeleteRef = null;
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2400);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function nextFpNumber() {
+      const yr = new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
+      const prefix = `${yr}-FP-`;
+      let maxN = 0;
+      db.proposals.forEach(p => {
+        if (p.proposalNo && p.proposalNo.startsWith(prefix)) {
+          const n = parseInt(p.proposalNo.slice(prefix.length), 10);
+          if (!isNaN(n) && n > maxN) maxN = n;
+        }
+      });
+      return `${prefix}${String(maxN + 1).padStart(2, '0')}`;
+    }
+
+    function rememberClient(to, attn) {
+      const cTo = (to || '').trim();
+      const cAttn = (attn || '').trim();
+      if (!cTo) return;
+      const found = db.clients.find(c => c.to.toLowerCase() === cTo.toLowerCase());
+      if (found) found.attn = cAttn;
+      else db.clients.push({ to: cTo, attn: cAttn });
+    }
+
+    function switchTab(tab) {
+      const map = { summary: 'tabSummary', editor: 'tabEditor', clients: 'tabClients', settings: 'tabSettings', preview: 'tabPreview' };
+      Object.entries(map).forEach(([k, id]) => document.getElementById(id).classList.toggle('hidden', k !== tab));
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap cursor-pointer'
+          : 'nav-tab flex-1 sm:flex-none px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer';
+      });
+      if (tab === 'summary') renderSummary();
+      if (tab === 'clients') renderClients();
+      if (tab === 'settings') renderSettings();
+      if (tab === 'preview') renderA4Preview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------- BRAND ASSETS ---------- */
+    function getEffectiveAsset(key) {
+      const a = db.assets || {};
+      if (key === 'logo') return a.logo || DEFAULT_ASSETS.logo;
+      if (key === 'chop') return a.chop || DEFAULT_ASSETS.companyChop;
+      if (key === 'sigLawrence') return a.sigLawrence || DEFAULT_ASSETS.sigLawrence;
+      if (key === 'sigPhoebe') return a.sigPhoebe || DEFAULT_ASSETS.sigPhoebe;
+      return '';
+    }
+
+    function applyAssets(sigKey) {
+      const logoSrc = getEffectiveAsset('logo');
+      document.getElementById('appBarLogoImg').src = logoSrc;
+      document.getElementById('a4LogoImg').src = logoSrc;
+      document.getElementById('a4ChopImg').src = getEffectiveAsset('chop');
+
+      const isPho = sigKey === 'phoebe';
+      document.getElementById('a4SigName').textContent = isPho ? 'Phoebe Ip' : 'Lawrence Liu';
+      document.getElementById('a4SigTitle').textContent = 'Project Director';
+      document.getElementById('a4SigImg').src = getEffectiveAsset(isPho ? 'sigPhoebe' : 'sigLawrence');
+    }
+
+    function renderSettings() {
+      const a = db.assets || {};
+      const list = [
+        ['logo', 'setLogoPrev', 'btnResetLogo'],
+        ['chop', 'setChopPrev', 'btnResetChop'],
+        ['sigLawrence', 'setSigLawPrev', 'btnResetSigLaw'],
+        ['sigPhoebe', 'setSigPhoPrev', 'btnResetSigPho']
+      ];
+      list.forEach(([k, imgId, rstId]) => {
+        const isOverridden = !!a[k];
+        document.getElementById(imgId).src = getEffectiveAsset(k);
+        document.getElementById(rstId).classList.toggle('hidden', !isOverridden);
+      });
+    }
+
+    /* ---------- SUMMARY DASHBOARD ---------- */
+    function renderSummary() {
+      document.getElementById('nextFpBannerNumber').textContent = nextFpNumber();
+      let awarded = 0, quoted = 0, received = 0;
+
+      db.proposals.forEach(p => {
+        const cs = contractSumOf(p);
+        quoted += cs;
+        if (p.status === 'Awarded') awarded++;
+        (p.invoices || []).forEach(inv => {
+          if (inv.paid) received += (parseFloat(inv.receivedAmount ?? inv.amount) || 0);
+        });
+      });
+
+      const outstanding = Math.max(0, quoted - received);
+      document.getElementById('kpiTotalProposals').textContent = db.proposals.length;
+      document.getElementById('kpiAwarded').textContent = awarded;
+      document.getElementById('kpiQuoted').textContent = 'HK$ ' + fmtMoney(quoted).replace('.00','');
+      document.getElementById('kpiReceived').textContent = 'HK$ ' + fmtMoney(received).replace('.00','');
+      document.getElementById('kpiBalance').textContent = 'HK$ ' + fmtMoney(outstanding).replace('.00','');
+
+      const q = (document.getElementById('summarySearch').value || '').toLowerCase().trim();
+      const stFilter = document.getElementById('summaryStatusFilter').value;
+      const filtered = db.proposals.slice().reverse().filter(p => {
+        if (stFilter !== 'ALL' && p.status !== stFilter) return false;
+        if (!q) return true;
+        return [p.proposalNo, p.clientTo, p.clientAttn, p.description, p.projectNo, p.projectName]
+          .join(' ').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('summaryTableBody');
+      const mobile = document.getElementById('summaryCardsMobile');
+      const empty = document.getElementById('summaryEmptyState');
+      tbody.innerHTML = '';
+      mobile.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(p => {
+        const cs = contractSumOf(p);
+        const rcvd = (p.invoices || []).reduce((s, inv) => s + (inv.paid ? (parseFloat(inv.receivedAmount ?? inv.amount) || 0) : 0), 0);
+        const bal = Math.max(0, cs - rcvd);
+
+        const badgeHtml = p.status === 'Awarded'
+          ? `<span class="inline-block px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 rounded-md">Awarded</span>
+             <div class="text-[11px] font-mono font-bold mt-1 text-slate-900">${p.projectNo || ''}</div>
+             <div class="text-[11px] text-slate-500">${p.projectName || ''}</div>`
+          : `<span class="inline-block px-2 py-0.5 text-[11px] font-bold ${p.status === 'Sent' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'} rounded-md">${p.status || 'Draft'}</span>`;
+
+        const chipsHtml = (p.invoices || []).map((inv, idx) => {
+          const paid = !!inv.paid;
+          const style = paid
+            ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+            : 'bg-slate-100 text-slate-800 border-slate-300';
+          const info = paid ? ` ✓ ${inv.receivedDate || ''} · $${fmtMoney(inv.receivedAmount ?? inv.amount).replace('.00','')}` : '';
+          return `<div class="inline-flex items-center mr-1.5 mb-1.5 border rounded-lg overflow-hidden ${style}">
+            <button type="button" data-open-inv="${p.id}|${idx}" class="px-2 py-1 text-[11px] font-mono font-medium hover:underline cursor-pointer">${inv.invoiceNo}${info}</button>
+            <button type="button" data-pay-inv="${p.id}|${idx}" title="Record Payment" class="px-1.5 py-1 text-[11px] font-bold border-l border-current/20 hover:bg-black/5 cursor-pointer">${paid ? '✓' : '$'}</button>
+            <button type="button" data-del-inv="${p.id}|${idx}" title="Delete Invoice" class="px-1.5 py-1 text-[11px] font-bold border-l border-current/20 text-red-700 hover:bg-red-100 cursor-pointer">×</button>
+          </div>`;
+        }).join('') || '<span class="text-[11px] text-slate-400">No invoices</span>';
+
+        const finHtml = p.status === 'Awarded'
+          ? `<div class="text-[11px] text-emerald-700 font-medium">Rcvd: $${fmtMoney(rcvd).replace('.00','')}</div>
+             <div class="text-[11px] text-slate-500">Bal: $${fmtMoney(bal).replace('.00','')}</div>`
+          : '';
+
+        const actionsHtml = `
+          <div class="flex flex-wrap gap-1.5 justify-end">
+            <button type="button" data-edit="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">Edit</button>
+            <button type="button" data-preview="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer">Preview PDF</button>
+            ${p.status !== 'Awarded'
+              ? `<button type="button" data-award="${p.id}" class="px-2.5 py-1 text-xs font-semibold bg-indigo-700 text-white hover:bg-indigo-800 rounded-lg cursor-pointer">Awarded</button>`
+              : `<button type="button" data-issue-inv="${p.id}" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer">+ Issue Invoice</button>`}
+            <button type="button" data-del-fp="${p.id}" class="px-2.5 py-1 text-xs font-medium border border-red-300 text-red-700 bg-white hover:bg-red-50 rounded-lg cursor-pointer">Delete</button>
+          </div>`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 align-top';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <div class="font-mono font-bold text-slate-900">${p.proposalNo}</div>
+            <div class="text-[11px] text-slate-500">${p.date || ''}</div>
+          </td>
+          <td class="py-3.5 px-4 max-w-[260px]">
+            <div class="font-semibold text-slate-900">${p.clientTo || '-'}</div>
+            <div class="text-[11px] text-slate-500">${p.clientAttn ? 'Attn: ' + p.clientAttn : ''}</div>
+            <div class="text-[11px] text-slate-600 mt-1 line-clamp-2">${p.description || ''}</div>
+          </td>
+          <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+            <div class="font-bold text-slate-900">HK$ ${fmtMoney(cs)}</div>
+            ${finHtml}
+          </td>
+          <td class="py-3.5 px-4 whitespace-nowrap">${badgeHtml}</td>
+          <td class="py-3.5 px-4 max-w-[250px]">${chipsHtml}</td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">${actionsHtml}</td>`;
+        tbody.appendChild(tr);
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono font-bold text-sm text-slate-900">${p.proposalNo}</div>
+              <div class="text-[11px] text-slate-500">${p.date || ''}</div>
+            </div>
+            <div class="text-right">${badgeHtml}</div>
+          </div>
+          <div>
+            <div class="font-semibold text-sm text-slate-900">${p.clientTo || '-'}</div>
+            <div class="text-xs text-slate-500">${p.clientAttn ? 'Attn: ' + p.clientAttn : ''}</div>
+            <div class="text-xs text-slate-600 mt-1">${p.description || ''}</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div class="text-xs text-slate-500">Contract Sum</div>
+            <div class="text-right font-mono">
+              <div class="text-sm font-bold text-slate-900">HK$ ${fmtMoney(cs)}</div>
+              ${finHtml}
+            </div>
+          </div>
+          <div>${chipsHtml}</div>
+          <div class="pt-2 border-t border-slate-100">${actionsHtml}</div>`;
+        mobile.appendChild(card);
+      });
+
+      document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(b.dataset.edit));
+      document.querySelectorAll('[data-preview]').forEach(b => b.onclick = () => {
+        activeProposalId = b.dataset.preview; previewMode = 'proposal'; activeInvoiceNo = null; switchTab('preview');
+      });
+      document.querySelectorAll('[data-award]').forEach(b => b.onclick = () => openAwardModal(b.dataset.award));
+      document.querySelectorAll('[data-issue-inv]').forEach(b => b.onclick = () => openIssueInvoiceModal(b.dataset.issueInv));
+      document.querySelectorAll('[data-del-fp]').forEach(b => b.onclick = () => promptDelete('proposal', b.dataset.delFp));
+      document.querySelectorAll('[data-open-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.openInv.split('|');
+        const p = db.proposals.find(x => x.id === pid);
+        if (p && p.invoices[idx]) {
+          activeProposalId = pid; activeInvoiceNo = p.invoices[idx].invoiceNo; previewMode = 'invoice'; switchTab('preview');
+        }
+      });
+      document.querySelectorAll('[data-pay-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.payInv.split('|');
+        openPaymentModal(pid, parseInt(idx, 10));
+      });
+      document.querySelectorAll('[data-del-inv]').forEach(b => b.onclick = () => {
+        const [pid, idx] = b.dataset.delInv.split('|');
+        promptDelete('invoice', pid, parseInt(idx, 10));
+      });
+    }
+
+    /* ---------- EDITOR ---------- */
+    function createNewProposal() {
+      const p = {
+        id: 'fp_' + Date.now(),
+        proposalNo: nextFpNumber(),
+        date: todayFormatted(),
+        clientTo: '',
+        clientAttn: '',
+        description: '',
+        status: 'Draft',
+        signatory: 'lawrence',
+        items: [{ description: DEFAULT_SCOPE_TEXT, amount: 0 }],
+        paymentTerms: DEFAULT_PAYMENT_TERMS,
+        projectNo: '',
+        projectName: '',
+        awardedDate: '',
+        invoices: []
+      };
+      db.proposals.push(p);
+      saveDB();
+      openEditor(p.id);
+      toast(`Created ${p.proposalNo}`);
+    }
+
+    function openEditor(id) {
+      activeProposalId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('editorHeading').textContent = `Edit Fee Proposal (${p.proposalNo})`;
+      document.getElementById('edProposalNo').value = p.proposalNo || '';
+      document.getElementById('edDate').value = p.date || '';
+      document.getElementById('edClientTo').value = p.clientTo || '';
+      document.getElementById('edClientAttn').value = p.clientAttn || '';
+      document.getElementById('edStatus').value = p.status || 'Draft';
+      document.getElementById('edSignatory').value = p.signatory || 'lawrence';
+      document.getElementById('edDescription').value = p.description || '';
+      document.getElementById('edPaymentTerms').value = p.paymentTerms || DEFAULT_PAYMENT_TERMS;
+
+      const sel = document.getElementById('edClientSelect');
+      sel.innerHTML = '<option value="">-- Choose saved client or type a new client below --</option>';
+      db.clients.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${c.to}${c.attn ? ' — Attn: ' + c.attn : ''}`;
+        sel.appendChild(opt);
+      });
+
+      renderEditorItems(p);
+      switchTab('editor');
+    }
+
+    function renderEditorItems(p) {
+      const box = document.getElementById('edItemsContainer');
+      box.innerHTML = '';
+      p.items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2';
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between';
+        top.innerHTML = `<span class="text-xs font-bold text-slate-800">Item ${idx + 1}</span>`;
+        if (p.items.length > 1) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'text-xs text-red-700 hover:underline cursor-pointer';
+          rm.textContent = 'Remove';
+          rm.onclick = () => { p.items.splice(idx, 1); saveDB(); renderEditorItems(p); };
+          top.appendChild(rm);
+        }
+        const ta = document.createElement('textarea');
+        ta.rows = 6;
+        ta.className = 'w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900';
+        ta.value = item.description || '';
+        ta.oninput = (e) => { item.description = e.target.value; saveDB(); };
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2';
+        row.innerHTML = '<span class="text-xs font-medium text-slate-700">Amount (HK$)</span>';
+        const amt = document.createElement('input');
+        amt.type = 'number'; amt.step = '0.01';
+        amt.className = 'w-40 px-3 py-1.5 text-sm font-mono text-right border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900';
+        amt.value = item.amount;
+        amt.oninput = (e) => {
+          item.amount = e.target.value;
+          saveDB();
+          document.getElementById('edTotalDisplay').textContent = 'HK$ ' + fmtMoney(contractSumOf(p));
+        };
+        row.appendChild(amt);
+
+        div.append(top, ta, row);
+        box.appendChild(div);
+      });
+      document.getElementById('edTotalDisplay').textContent = 'HK$ ' + fmtMoney(contractSumOf(p));
+    }
+
+    function syncEditor(shouldRememberClient = false) {
+      const p = db.proposals.find(x => x.id === activeProposalId);
+      if (!p) return;
+      p.proposalNo = document.getElementById('edProposalNo').value.trim();
+      p.date = document.getElementById('edDate').value.trim();
+      p.clientTo = document.getElementById('edClientTo').value.trim();
+      p.clientAttn = document.getElementById('edClientAttn').value.trim();
+      p.status = document.getElementById('edStatus').value;
+      p.signatory = document.getElementById('edSignatory').value;
+      p.description = document.getElementById('edDescription').value;
+      p.paymentTerms = document.getElementById('edPaymentTerms').value;
+      if (shouldRememberClient) {
+        rememberClient(p.clientTo, p.clientAttn);
+      }
+      saveDB();
+    }
+
+    /* ---------- CLIENTS DIRECTORY ---------- */
+    function renderClients() {
+      const tbody = document.getElementById('clientsTableBody');
+      tbody.innerHTML = '';
+      if (!db.clients.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-8 text-center text-slate-400">No clients saved yet.</td></tr>';
+        return;
+      }
+      db.clients.forEach((c, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-semibold text-slate-900">${c.to}</td>
+          <td class="py-3 px-3 text-slate-600">${c.attn || '-'}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+            <button type="button" data-edit-cl="${idx}" class="px-2.5 py-1 text-xs border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Edit</button>
+            <button type="button" data-del-cl="${idx}" class="px-2.5 py-1 text-xs border border-red-300 text-red-700 rounded-lg hover:bg-red-50 cursor-pointer">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('[data-edit-cl]').forEach(b => b.onclick = () => {
+        const idx = parseInt(b.dataset.editCl, 10);
+        pendingClientEditIdx = idx;
+        document.getElementById('modalClientTitle').textContent = 'Edit Client';
+        document.getElementById('inpClientModalTo').value = db.clients[idx].to;
+        document.getElementById('inpClientModalAttn').value = db.clients[idx].attn || '';
+        openModal('modalClient');
+      });
+      tbody.querySelectorAll('[data-del-cl]').forEach(b => b.onclick = () => promptDelete('client', null, parseInt(b.dataset.delCl, 10)));
+    }
+
+    /* ---------- MODALS LOGIC ---------- */
+    function openAwardModal(id) {
+      pendingAwardId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('awdFpNo').textContent = p.proposalNo;
+      document.getElementById('inpAwdProjectNo').value = p.projectNo || '';
+      document.getElementById('inpAwdProjectName').value = p.projectName || p.description || '';
+      document.getElementById('inpAwdDate').value = p.awardedDate || todayFormatted();
+      openModal('modalAwarded');
+    }
+
+    function openIssueInvoiceModal(id) {
+      pendingInvProposalId = id;
+      const p = db.proposals.find(x => x.id === id);
+      if (!p) return;
+      const seq = String((p.invoices || []).length + 1).padStart(2, '0');
+      document.getElementById('invModalProjTitle').textContent = `${p.projectNo} — ${p.projectName || p.description}`;
+      document.getElementById('inpInvNo').value = `IN${p.projectNo}-${seq}`;
+      document.getElementById('inpInvDate').value = todayFormatted();
+      document.getElementById('inpInvSignatory').value = p.signatory || 'lawrence';
+      setInvModalPct(p, 50);
+      openModal('modalIssueInvoice');
+    }
+
+    function setInvModalPct(p, pct) {
+      const cs = contractSumOf(p);
+      const amt = +(cs * (parseFloat(pct) || 0) / 100).toFixed(2);
+      document.getElementById('inpInvPct').value = pct;
+      document.getElementById('inpInvAmt').value = amt;
+      document.getElementById('inpInvDesc').value = `${pct}% Payment for ${p.projectName || p.description}`;
+      updateInvModalSummary(p, amt);
+      document.querySelectorAll('.inv-pct-btn').forEach(b => {
+        const active = String(b.dataset.pct) === String(pct);
+        b.className = active
+          ? 'inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-900 bg-slate-900 text-white cursor-pointer'
+          : 'inv-pct-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 cursor-pointer';
+      });
+    }
+
+    function updateInvModalSummary(p, thisAmt) {
+      const cs = contractSumOf(p);
+      const paidList = (p.invoices || []).filter(i => i.paid);
+      const paidTotal = paidList.reduce((s, i) => s + (parseFloat(i.receivedAmount ?? i.amount) || 0), 0);
+      const rem = Math.max(0, cs - paidTotal - (parseFloat(thisAmt) || 0));
+
+      document.getElementById('invSumContract').textContent = `HK$ ${fmtMoney(cs)}`;
+      document.getElementById('invSumPrevPaid').textContent = paidList.length
+        ? paidList.map(i => `${i.invoiceNo} (${i.receivedDate || 'Paid'}) — HK$ ${fmtMoney(i.receivedAmount ?? i.amount)}`).join(' | ')
+        : 'None';
+      document.getElementById('invSumThis').textContent = `HK$ ${fmtMoney(thisAmt)}`;
+      document.getElementById('invSumRemaining').textContent = `HK$ ${fmtMoney(rem)}`;
+    }
+
+    function openPaymentModal(pid, idx) {
+      const p = db.proposals.find(x => x.id === pid);
+      if (!p || !p.invoices[idx]) return;
+      const inv = p.invoices[idx];
+      pendingPayRef = { pid, idx };
+      document.getElementById('payInvNoLabel').textContent = `${inv.invoiceNo} (HK$ ${fmtMoney(inv.amount)})`;
+      document.getElementById('inpPayDate').value = inv.receivedDate || todayFormatted();
+      document.getElementById('inpPayAmount').value = inv.receivedAmount ?? inv.amount;
+      openModal('modalPayment');
+    }
+
+    function promptDelete(type, pid, idx) {
+      pendingDeleteRef = { type, pid, idx };
+      let msg = '';
+      if (type === 'proposal') {
+        const p = db.proposals.find(x => x.id === pid);
+        msg = `Delete Fee Proposal ${p?.proposalNo || ''} and all its invoices? This cannot be undone.`;
+      } else if (type === 'invoice') {
+        const p = db.proposals.find(x => x.id === pid);
+        msg = `Delete Invoice ${p?.invoices[idx]?.invoiceNo || ''}?`;
+      } else if (type === 'client') {
+        msg = `Delete client "${db.clients[idx]?.to || ''}" from directory?`;
+      }
+      document.getElementById('deleteModalMsg').textContent = msg;
+      openModal('modalDelete');
+    }
+
+    /* ---------- PURE ENGLISH A4 PREVIEW ---------- */
+    function renderA4Preview() {
+      const p = db.proposals.find(x => x.id === activeProposalId) || db.proposals[0];
+      if (!p) return;
+      activeProposalId = p.id;
+
+      const inv = previewMode === 'invoice'
+        ? (p.invoices || []).find(x => x.invoiceNo === activeInvoiceNo)
+        : null;
+
+      const sigKey = inv?.signatory || p.signatory || 'lawrence';
+      document.getElementById('pvSignatoryQuick').value = sigKey;
+      applyAssets(sigKey);
+
+      const tbody = document.getElementById('a4TableBody');
+      tbody.innerHTML = '';
+
+      if (inv) {
+        const cs = contractSumOf(p);
+        const priorPaid = (p.invoices || []).filter(i => i.paid && i.invoiceNo !== inv.invoiceNo);
+        const priorPaidSum = priorPaid.reduce((s, i) => s + (parseFloat(i.receivedAmount ?? i.amount) || 0), 0);
+        const rem = Math.max(0, cs - priorPaidSum - (parseFloat(inv.amount) || 0));
+
+        document.getElementById('pvToolbarBadge').textContent = 'INVOICE';
+        document.getElementById('pvToolbarDocNo').textContent = inv.invoiceNo;
+        document.getElementById('a4Title').textContent = 'INVOICE';
+        document.getElementById('a4NoLabel').textContent = 'Invoice No.:';
+        document.getElementById('a4NoValue').textContent = inv.invoiceNo;
+        document.getElementById('a4Date').textContent = inv.date;
+        document.getElementById('a4To').textContent = p.clientTo;
+        document.getElementById('a4Attn').textContent = p.clientAttn;
+        document.getElementById('a4ProjectNo').textContent = p.projectNo;
+        document.getElementById('a4RefProposalNo').textContent = p.proposalNo;
+        document.getElementById('a4InvMetaRows').classList.remove('hidden');
+        document.getElementById('a4DescLabel').textContent = 'Project / Desc.:';
+        document.getElementById('a4Description').textContent = p.projectName || p.description;
+        document.getElementById('a4TableSectionLabel').textContent = 'Fee Breakdown:';
+        document.getElementById('a4Col2Header').textContent = 'Description';
+
+        document.getElementById('a4PaymentTermsBlock').classList.add('hidden');
+        document.getElementById('a4ValidityBlock').classList.add('hidden');
+        document.getElementById('a4DisclaimerBlock').classList.add('hidden');
+        document.getElementById('a4ClientSigBlock').classList.add('hidden');
+        document.getElementById('a4InvTopContractSum').classList.remove('hidden');
+        document.getElementById('a4InvoiceSummaryBlock').classList.remove('hidden');
+
+        document.getElementById('a4InvContractSum').textContent = `HK$ ${fmtMoney(cs)}`;
+        const prevWrap = document.getElementById('a4InvPrevPaymentsWrap');
+        if (priorPaid.length) {
+          prevWrap.classList.remove('hidden');
+          document.getElementById('a4InvPrevPayments').textContent = priorPaid
+            .map(i => `${i.invoiceNo} (Received ${i.receivedDate || 'Paid'}): HK$ ${fmtMoney(i.receivedAmount ?? i.amount)}`)
+            .join('; ');
+        } else {
+          prevWrap.classList.add('hidden');
+          document.getElementById('a4InvPrevPayments').textContent = 'None';
+        }
+        document.getElementById('a4InvRemaining').textContent = `HK$ ${fmtMoney(rem)}`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'align-top';
+        tr.innerHTML = `
+          <td class="py-3 px-2 text-center font-bold border-r border-black">1</td>
+          <td class="py-3 px-2.5 preserve-lines border-r border-black"></td>
+          <td class="py-3 px-2.5 text-right font-bold whitespace-nowrap">${fmtMoney(inv.amount)}</td>`;
+        tr.children[1].textContent = `${inv.description}
+(Ref. Proposal: ${p.proposalNo} / Project No.: ${p.projectNo})`;
+        tbody.appendChild(tr);
+
+        document.getElementById('a4TableTotalLabel').textContent = 'Amount Due (This Invoice):';
+        document.getElementById('a4TableTotalValue').textContent = `HK$ ${fmtMoney(inv.amount)}`;
+      } else {
+        previewMode = 'proposal';
+        const cs = contractSumOf(p);
+        document.getElementById('pvToolbarBadge').textContent = 'FEE PROPOSAL';
+        document.getElementById('pvToolbarDocNo').textContent = p.proposalNo;
+        document.getElementById('a4Title').textContent = 'FEE PROPOSAL';
+        document.getElementById('a4NoLabel').textContent = 'No.:';
+        document.getElementById('a4NoValue').textContent = p.proposalNo;
+        document.getElementById('a4Date').textContent = p.date;
+        document.getElementById('a4To').textContent = p.clientTo;
+        document.getElementById('a4Attn').textContent = p.clientAttn;
+        document.getElementById('a4InvMetaRows').classList.add('hidden');
+        document.getElementById('a4DescLabel').textContent = 'Description:';
+        document.getElementById('a4Description').textContent = p.description;
+        document.getElementById('a4TableSectionLabel').textContent = 'Service Fee & Payment:';
+        document.getElementById('a4Col2Header').textContent = 'Scopes of services & Exclusions';
+
+        document.getElementById('a4PaymentTermsBlock').classList.remove('hidden');
+        document.getElementById('a4ValidityBlock').classList.remove('hidden');
+        document.getElementById('a4DisclaimerBlock').classList.remove('hidden');
+        document.getElementById('a4ClientSigBlock').classList.remove('hidden');
+        document.getElementById('a4InvTopContractSum').classList.add('hidden');
+        document.getElementById('a4InvoiceSummaryBlock').classList.add('hidden');
+        document.getElementById('a4PaymentTermsText').textContent = p.paymentTerms || DEFAULT_PAYMENT_TERMS;
+
+        (p.items || []).forEach((it, idx) => {
+          const tr = document.createElement('tr');
+          tr.className = 'align-top border-b border-black';
+          tr.innerHTML = `
+            <td class="py-2.5 px-2 text-center font-bold border-r border-black">${idx + 1}</td>
+            <td class="py-2.5 px-2.5 preserve-lines border-r border-black text-[8.4pt] leading-snug"></td>
+            <td class="py-2.5 px-2.5 text-right font-bold whitespace-nowrap">${fmtMoney(it.amount)}</td>`;
+          tr.children[1].textContent = it.description || '';
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('a4TableTotalLabel').textContent = 'Total Amount:';
+        document.getElementById('a4TableTotalValue').textContent = `HK$ ${fmtMoney(cs)}`;
+      }
+    }
+
+    /* ---------- COMPACT HD PDF EXPORT ---------- */
+    async function waitForImages(container) {
+      const imgs = Array.from(container.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => {
+        if (!img.src || img.classList.contains('hidden')) return Promise.resolve();
+        if (img.complete) {
+          return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+        }
+        return new Promise(resolve => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        });
+      }));
+    }
+
+    async function exportHdPdf() {
+      const overlay = document.getElementById('pdfOverlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+
+      const docLabel = (document.getElementById('pvToolbarDocNo').textContent || 'EML_Document').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filename = `${docLabel}.pdf`;
+
+      const holder = document.createElement('div');
+      holder.style.position = 'fixed';
+      holder.style.left = '0';
+      holder.style.top = '0';
+      holder.style.width = '794px';
+      holder.style.boxSizing = 'border-box';
+      holder.style.background = '#ffffff';
+      holder.style.zIndex = '-9999';
+
+      const clone = document.getElementById('a4Sheet').cloneNode(true);
+      clone.style.width = '794px';
+      clone.style.minHeight = '1122px';
+      clone.style.margin = '0';
+      clone.style.boxShadow = 'none';
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+
+      try {
+        await waitForImages(clone);
+        await html2pdf().set({
+          margin: [0, 0, 0, 0],
+          filename,
+          image: { type: 'jpeg', quality: 0.82 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            x: 0,
+            y: 0,
+            windowWidth: 794
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        }).from(clone).save();
+        toast(`Downloaded ${filename}`);
+      } catch (err) {
+        console.error(err);
+        toast('PDF export failed — try Vector Crisp PDF');
+      } finally {
+        if (holder.parentNode) holder.parentNode.removeChild(holder);
+        overlay.classList.add('hidden'); overlay.classList.remove('flex');
+      }
+    }
+
+    /* ---------- INIT & EVENTS ---------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+
+      document.getElementById('btnSyncNow').onclick = () => syncToCloud(false);
+      document.getElementById('btnTopNewProposal').onclick = createNewProposal;
+      document.getElementById('btnBannerCreateNext').onclick = createNewProposal;
+      document.getElementById('summarySearch').oninput = renderSummary;
+      document.getElementById('summaryStatusFilter').onchange = renderSummary;
+
+      document.getElementById('edClientSelect').onchange = (e) => {
+        const c = db.clients[e.target.value];
+        if (c) {
+          document.getElementById('edClientTo').value = c.to;
+          document.getElementById('edClientAttn').value = c.attn || '';
+          syncEditor(false);
+          toast('Client loaded');
+        }
+      };
+
+      ['edProposalNo','edDate','edClientTo','edClientAttn','edStatus','edSignatory','edDescription','edPaymentTerms'].forEach(id => {
+        const el = document.getElementById(id);
+        el.oninput = () => syncEditor(false);
+        el.onchange = () => syncEditor(false);
+      });
+
+      document.getElementById('btnAddFeeItem').onclick = () => {
+        const p = db.proposals.find(x => x.id === activeProposalId);
+        if (p) { p.items.push({ description: '', amount: 0 }); saveDB(); renderEditorItems(p); }
+      };
+      document.getElementById('btnEditorSave').onclick = () => { syncEditor(true); syncToCloud(false); };
+      document.getElementById('btnEditorPreview').onclick = () => { syncEditor(true); previewMode = 'proposal'; activeInvoiceNo = null; switchTab('preview'); };
+
+      document.getElementById('pvSignatoryQuick').onchange = (e) => {
+        const p = db.proposals.find(x => x.id === activeProposalId);
+        if (previewMode === 'invoice' && p) {
+          const inv = (p.invoices || []).find(i => i.invoiceNo === activeInvoiceNo);
+          if (inv) inv.signatory = e.target.value;
+        } else if (p) {
+          p.signatory = e.target.value;
+        }
+        saveDB(); applyAssets(e.target.value);
+      };
+      document.getElementById('btnDownloadHdPdf').onclick = exportHdPdf;
+      document.getElementById('btnPrintVector').onclick = () => window.print();
+
+      // Awarded Modal Save
+      document.getElementById('btnSaveAwarded').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingAwardId);
+        const projNo = document.getElementById('inpAwdProjectNo').value.trim();
+        if (!p || !projNo) { toast('Please enter Project Number'); return; }
+        p.status = 'Awarded';
+        p.projectNo = projNo;
+        p.projectName = document.getElementById('inpAwdProjectName').value.trim();
+        p.awardedDate = document.getElementById('inpAwdDate').value.trim() || todayFormatted();
+        saveDB(); syncToCloud(true); closeModal('modalAwarded'); renderSummary(); toast(`Marked Awarded (${projNo})`);
+      };
+
+      // Issue Invoice Modal
+      document.querySelectorAll('.inv-pct-btn').forEach(b => b.onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (p) setInvModalPct(p, b.dataset.pct);
+      });
+      document.getElementById('inpInvPct').oninput = (e) => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const amt = +(contractSumOf(p) * (parseFloat(e.target.value) || 0) / 100).toFixed(2);
+        document.getElementById('inpInvAmt').value = amt;
+        updateInvModalSummary(p, amt);
+      };
+      document.getElementById('inpInvAmt').oninput = (e) => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const cs = contractSumOf(p);
+        const amt = parseFloat(e.target.value) || 0;
+        if (cs > 0) document.getElementById('inpInvPct').value = +((amt / cs) * 100).toFixed(2);
+        updateInvModalSummary(p, amt);
+      };
+      document.getElementById('btnSaveAndPreviewInv').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingInvProposalId);
+        if (!p) return;
+        const inv = {
+          invoiceNo: document.getElementById('inpInvNo').value.trim(),
+          date: document.getElementById('inpInvDate').value.trim(),
+          percentage: parseFloat(document.getElementById('inpInvPct').value) || 0,
+          amount: parseFloat(document.getElementById('inpInvAmt').value) || 0,
+          description: document.getElementById('inpInvDesc').value.trim(),
+          signatory: document.getElementById('inpInvSignatory').value,
+          paid: false,
+          receivedDate: '',
+          receivedAmount: 0
+        };
+        if (!p.invoices) p.invoices = [];
+        p.invoices.push(inv);
+        saveDB(); syncToCloud(true);
+        activeProposalId = p.id; activeInvoiceNo = inv.invoiceNo; previewMode = 'invoice';
+        closeModal('modalIssueInvoice'); switchTab('preview'); toast(`Issued ${inv.invoiceNo}`);
+      };
+
+      // Payment Modal
+      document.getElementById('btnSavePaid').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingPayRef?.pid);
+        const inv = p?.invoices[pendingPayRef?.idx];
+        if (!inv) return;
+        inv.paid = true;
+        inv.receivedDate = document.getElementById('inpPayDate').value.trim() || todayFormatted();
+        inv.receivedAmount = parseFloat(document.getElementById('inpPayAmount').value) || parseFloat(inv.amount) || 0;
+        saveDB(); syncToCloud(true); closeModal('modalPayment'); renderSummary(); toast(`${inv.invoiceNo} marked Paid`);
+      };
+      document.getElementById('btnMarkUnpaid').onclick = () => {
+        const p = db.proposals.find(x => x.id === pendingPayRef?.pid);
+        const inv = p?.invoices[pendingPayRef?.idx];
+        if (!inv) return;
+        inv.paid = false; inv.receivedDate = ''; inv.receivedAmount = 0;
+        saveDB(); syncToCloud(true); closeModal('modalPayment'); renderSummary(); toast(`${inv.invoiceNo} marked Unpaid`);
+      };
+
+      // Client Modal & Clean Junk Entries
+      document.getElementById('btnCleanJunkClients').onclick = () => {
+        const before = db.clients.length;
+        const valid = [];
+        const seen = new Set();
+        db.clients.forEach(c => {
+          const name = (c.to || '').trim();
+          const attn = (c.attn || '').trim();
+          if (name.length < 3) return;
+          const isPrefixOfAnother = !attn && db.clients.some(other => {
+            const oName = (other.to || '').trim();
+            return oName.length > name.length && oName.toLowerCase().startsWith(name.toLowerCase());
+          });
+          if (isPrefixOfAnother) return;
+          const key = name.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            valid.push({ to: name, attn });
+          }
+        });
+        db.clients = valid;
+        saveDB(); syncToCloud(true);
+        renderClients();
+        toast(`Removed ${before - valid.length} junk entries`);
+      };
+      document.getElementById('btnAddNewClient').onclick = () => {
+        pendingClientEditIdx = null;
+        document.getElementById('modalClientTitle').textContent = 'Add Client';
+        document.getElementById('inpClientModalTo').value = '';
+        document.getElementById('inpClientModalAttn').value = '';
+        openModal('modalClient');
+      };
+      document.getElementById('btnSaveClientModal').onclick = () => {
+        const to = document.getElementById('inpClientModalTo').value.trim();
+        const attn = document.getElementById('inpClientModalAttn').value.trim();
+        if (!to) { toast('Company Name required'); return; }
+        if (pendingClientEditIdx !== null) db.clients[pendingClientEditIdx] = { to, attn };
+        else db.clients.push({ to, attn });
+        saveDB(); syncToCloud(true); closeModal('modalClient'); renderClients(); toast('Client saved');
+      };
+
+      // Delete Confirmation
+      document.getElementById('btnConfirmDelete').onclick = () => {
+        const ref = pendingDeleteRef;
+        if (!ref) return;
+        if (ref.type === 'proposal') {
+          db.proposals = db.proposals.filter(x => x.id !== ref.pid);
+          if (activeProposalId === ref.pid) { activeProposalId = db.proposals[0]?.id || null; previewMode = 'proposal'; activeInvoiceNo = null; }
+          toast('Proposal deleted'); renderSummary();
+        } else if (ref.type === 'invoice') {
+          const p = db.proposals.find(x => x.id === ref.pid);
+          if (p && p.invoices[ref.idx]) { p.invoices.splice(ref.idx, 1); toast('Invoice deleted'); renderSummary(); }
+        } else if (ref.type === 'client') {
+          db.clients.splice(ref.idx, 1); toast('Client deleted'); renderClients();
+        }
+        saveDB(); pendingDeleteRef = null; closeModal('modalDelete');
+      };
+
+      // Brand Asset Uploads (Optional Override)
+      const bindUpload = (inpId, key, rstId) => {
+        document.getElementById(inpId).onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => { db.assets[key] = ev.target.result; saveDB(); renderSettings(); applyAssets(document.getElementById('pvSignatoryQuick').value); toast('Asset updated'); };
+          r.readAsDataURL(f);
+        };
+        document.getElementById(rstId).onclick = () => {
+          db.assets[key] = ''; document.getElementById(inpId).value = ''; saveDB(); renderSettings(); applyAssets(document.getElementById('pvSignatoryQuick').value); toast('Reset to embedded default');
+        };
+      };
+      bindUpload('inpSetLogo', 'logo', 'btnResetLogo');
+      bindUpload('inpSetChop', 'chop', 'btnResetChop');
+      bindUpload('inpSetSigLaw', 'sigLawrence', 'btnResetSigLaw');
+      bindUpload('inpSetSigPho', 'sigPhoebe', 'btnResetSigPho');
+
+      // JSON Backup / Restore
+      document.getElementById('btnExportJson').onclick = () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `EML_Manager_Backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click(); URL.revokeObjectURL(url);
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveSyncState({ isDirty: false, lastSyncedAt: `Backup ${now}`, pendingChanges: 0 });
+        toast('Backup exported');
+      };
+      document.getElementById('inpImportJson').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.proposals)) {
+              db = parsed;
+              if (!db.assets) db.assets = { logo: '', chop: '', sigLawrence: '', sigPhoebe: '' };
+              if (!Array.isArray(db.clients)) db.clients = [];
+              saveDB(false); syncToCloud(true); applyAssets('lawrence'); renderSettings(); renderSummary(); toast('Backup restored');
+            } else { toast('Invalid backup JSON'); }
+          } catch { toast('Failed to parse JSON'); }
+        };
+        r.readAsText(f);
+      };
+
+      applyAssets('lawrence');
+      renderSyncBar();
+      renderSummary();
+      // Auto-pull from Supabase on startup
+      syncFromCloud(true);
+    });
+  </script>
+</body>
+</html>
